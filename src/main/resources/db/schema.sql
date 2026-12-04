@@ -20,150 +20,184 @@ DROP TABLE IF EXISTS patients;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
-    id           INT          NOT NULL AUTO_INCREMENT,
-    nom          VARCHAR(100) NOT NULL,
-    email        VARCHAR(150) NOT NULL,
-    mot_de_passe VARCHAR(255) NOT NULL,
-    role         VARCHAR(20)  NOT NULL,
-    specialite   VARCHAR(100) NULL, -- Uniquement pour role = 'MEDECIN'
-    CONSTRAINT pk_users PRIMARY KEY (id),
-    CONSTRAINT uq_users_email UNIQUE (email),
-    CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'MEDECIN', 'SECRETAIRE'))
+                       id           INT          NOT NULL AUTO_INCREMENT,
+                       nom          VARCHAR(100) NOT NULL,
+                       email        VARCHAR(150) NOT NULL,
+                       mot_de_passe VARCHAR(255) NOT NULL,
+                       role         VARCHAR(20)  NOT NULL,
+                       specialite   VARCHAR(100) NULL, -- Uniquement pour role = 'MEDECIN'
+                       CONSTRAINT pk_users PRIMARY KEY (id),
+                       CONSTRAINT uq_users_email UNIQUE (email),
+                       CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'MEDECIN', 'SECRETAIRE'))
 );
 
 CREATE TABLE patients (
-    id_p     INT          NOT NULL AUTO_INCREMENT,
-    nom_p    VARCHAR(100) NOT NULL,
-    prenom_p VARCHAR(100) NOT NULL,
-    age      INT          NOT NULL,
-    email    VARCHAR(150) NULL,
-    tel      VARCHAR(30)  NULL,
-    photo    VARCHAR(255) NULL,
-    CONSTRAINT pk_patients PRIMARY KEY (id_p),
-    CONSTRAINT uq_patients_email UNIQUE (email),
-    CONSTRAINT chk_patients_age CHECK (age >= 0)
+                          id_p     INT          NOT NULL AUTO_INCREMENT,
+                          nom_p    VARCHAR(100) NOT NULL,
+                          prenom_p VARCHAR(100) NOT NULL,
+                          age      INT          NOT NULL,
+                          email    VARCHAR(150) NULL,
+                          tel      VARCHAR(30)  NULL,
+                          photo    VARCHAR(255) NULL,
+                          CONSTRAINT pk_patients PRIMARY KEY (id_p),
+                          CONSTRAINT uq_patients_email UNIQUE (email),
+                          CONSTRAINT chk_patients_age CHECK (age >= 0)
 );
 
 CREATE TABLE dossier_medical (
-    id_dm               INT  NOT NULL AUTO_INCREMENT,
-    date_creation       DATE NOT NULL,
-    id_patient          INT  NOT NULL,
-    id_medecin_traitant INT  NOT NULL,
-    CONSTRAINT pk_dossier_medical PRIMARY KEY (id_dm),
-    CONSTRAINT uq_dossier_patient UNIQUE (id_patient),
-    CONSTRAINT fk_dm_patient FOREIGN KEY (id_patient) REFERENCES patients(id_p) ON DELETE RESTRICT,
-    CONSTRAINT fk_dm_medecin FOREIGN KEY (id_medecin_traitant) REFERENCES users(id) ON DELETE RESTRICT
+                                 id_dm               INT  NOT NULL AUTO_INCREMENT,
+                                 date_creation       DATE NOT NULL,
+                                 id_patient          INT  NOT NULL,
+                                 id_medecin_traitant INT  NOT NULL,
+                                 CONSTRAINT pk_dossier_medical PRIMARY KEY (id_dm),
+                                 CONSTRAINT uq_dossier_patient UNIQUE (id_patient),
+                                 CONSTRAINT fk_dm_patient FOREIGN KEY (id_patient) REFERENCES patients(id_p) ON DELETE RESTRICT,
+                                 CONSTRAINT fk_dm_medecin FOREIGN KEY (id_medecin_traitant) REFERENCES users(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE antecedents (
-    id          INT          NOT NULL AUTO_INCREMENT,
-    type        VARCHAR(100) NOT NULL,
-    description TEXT         NULL,
-    id_dm       INT          NOT NULL,
-    CONSTRAINT pk_antecedents PRIMARY KEY (id),
-    CONSTRAINT fk_antecedent_dm FOREIGN KEY (id_dm) REFERENCES dossier_medical(id_dm) ON DELETE CASCADE
+                             id          INT          NOT NULL AUTO_INCREMENT,
+                             type        VARCHAR(100) NOT NULL,
+                             description TEXT         NULL,
+                             id_dm       INT          NOT NULL,
+                             CONSTRAINT pk_antecedents PRIMARY KEY (id),
+                             CONSTRAINT fk_antecedent_dm FOREIGN KEY (id_dm) REFERENCES dossier_medical(id_dm) ON DELETE CASCADE
 );
 
 CREATE TABLE rdv (
-    id_rdv        INT          NOT NULL AUTO_INCREMENT,
-    date          DATE         NOT NULL,
-    heure         TIME         NOT NULL,
-    motif         VARCHAR(255) NULL,
-    statut        VARCHAR(20)  NOT NULL DEFAULT 'PLANIFIE',
-    id_secretaire INT          NOT NULL,
-    id_medecin    INT          NOT NULL,
-    id_dm         INT          NOT NULL,
-    CONSTRAINT pk_rdv PRIMARY KEY (id_rdv),
-    CONSTRAINT chk_rdv_statut CHECK (statut IN ('PLANIFIE', 'CONFIRME', 'ANNULE', 'TERMINE')),
-    CONSTRAINT fk_rdv_secretaire FOREIGN KEY (id_secretaire) REFERENCES users(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_rdv_medecin    FOREIGN KEY (id_medecin)    REFERENCES users(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_rdv_dm         FOREIGN KEY (id_dm)         REFERENCES dossier_medical(id_dm) ON DELETE RESTRICT
+                     id_rdv        INT          NOT NULL AUTO_INCREMENT,
+                     date          DATE         NOT NULL,
+                     heure         TIME         NOT NULL,
+                     motif         VARCHAR(255) NULL,
+                     statut        VARCHAR(20)  NOT NULL DEFAULT 'PLANIFIE',
+                     id_secretaire INT          NOT NULL,
+                     id_medecin    INT          NOT NULL,
+                     id_dm         INT          NOT NULL,
+                     CONSTRAINT pk_rdv PRIMARY KEY (id_rdv),
+                     CONSTRAINT chk_rdv_statut CHECK (statut IN ('PLANIFIE', 'CONFIRME', 'ANNULE', 'TERMINE')),
+                     CONSTRAINT fk_rdv_secretaire FOREIGN KEY (id_secretaire) REFERENCES users(id) ON DELETE RESTRICT,
+                     CONSTRAINT fk_rdv_medecin    FOREIGN KEY (id_medecin)    REFERENCES users(id) ON DELETE RESTRICT,
+                     CONSTRAINT fk_rdv_dm         FOREIGN KEY (id_dm)         REFERENCES dossier_medical(id_dm) ON DELETE RESTRICT
 );
 
 CREATE INDEX idx_rdv_medecin_date_heure ON rdv (id_medecin, date, heure);
 
 CREATE TABLE consultations (
-    id_c         INT  NOT NULL AUTO_INCREMENT,
-    date_c       DATE NOT NULL,
-    note_medecin TEXT NULL,
-    id_dm        INT  NOT NULL,
-    id_rdv       INT  NOT NULL,
-    CONSTRAINT pk_consultations PRIMARY KEY (id_c),
-    CONSTRAINT uq_consultations_rdv UNIQUE (id_rdv),
-    CONSTRAINT fk_consult_dm  FOREIGN KEY (id_dm)  REFERENCES dossier_medical(id_dm) ON DELETE RESTRICT,
-    CONSTRAINT fk_consult_rdv FOREIGN KEY (id_rdv) REFERENCES rdv(id_rdv) ON DELETE RESTRICT
+                               id_consultation   INT          NOT NULL AUTO_INCREMENT,
+                               date_consultation DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                               note_medecin      TEXT         NULL,
+                               statut            VARCHAR(20)  NOT NULL DEFAULT 'EN_COURS',
+                               id_patient        INT          NOT NULL,
+                               id_medecin        INT          NOT NULL,
+                               id_rdv            INT          NULL, -- NULL = consultation sans rendez-vous
+                               CONSTRAINT pk_consultations PRIMARY KEY (id_consultation),
+                               CONSTRAINT uq_consultations_rdv UNIQUE (id_rdv),
+                               CONSTRAINT chk_consult_statut CHECK (statut IN ('EN_COURS', 'TERMINEE', 'ANNULEE')),
+                               CONSTRAINT fk_consult_patient FOREIGN KEY (id_patient) REFERENCES patients(id_p) ON DELETE RESTRICT,
+                               CONSTRAINT fk_consult_medecin FOREIGN KEY (id_medecin) REFERENCES users(id)      ON DELETE RESTRICT,
+                               CONSTRAINT fk_consult_rdv     FOREIGN KEY (id_rdv)     REFERENCES rdv(id_rdv)    ON DELETE RESTRICT
 );
 
+CREATE INDEX idx_consultations_patient ON consultations (id_patient);
+CREATE INDEX idx_consultations_medecin ON consultations (id_medecin);
+CREATE INDEX idx_consultations_statut  ON consultations (statut);
+
 CREATE TABLE factures (
-    id              INT            NOT NULL AUTO_INCREMENT,
-    montant_total   DECIMAL(10, 2) NOT NULL,
-    montant_paye    DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-    date            DATE           NOT NULL,
-    statut          VARCHAR(20)    NOT NULL DEFAULT 'NON_PAYEE',
-    id_consultation INT            NOT NULL,
-    CONSTRAINT pk_factures PRIMARY KEY (id),
-    CONSTRAINT uq_factures_consultation UNIQUE (id_consultation),
-    CONSTRAINT chk_factures_statut CHECK (statut IN ('NON_PAYEE', 'PARTIELLE', 'PAYEE')),
-    CONSTRAINT chk_factures_montants CHECK (montant_total >= 0 AND montant_paye >= 0 AND montant_paye <= montant_total),
-    CONSTRAINT fk_facture_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_c) ON DELETE RESTRICT
+                          id              INT            NOT NULL AUTO_INCREMENT,
+                          montant_total   DECIMAL(10, 2) NOT NULL,
+                          montant_paye    DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                          date            DATE           NOT NULL,
+                          statut          VARCHAR(20)    NOT NULL DEFAULT 'NON_PAYEE',
+                          id_consultation INT            NOT NULL,
+                          CONSTRAINT pk_factures PRIMARY KEY (id),
+                          CONSTRAINT uq_factures_consultation UNIQUE (id_consultation),
+                          CONSTRAINT chk_factures_statut CHECK (statut IN ('NON_PAYEE', 'PARTIELLE', 'PAYEE')),
+                          CONSTRAINT chk_factures_montants CHECK (montant_total >= 0 AND montant_paye >= 0 AND montant_paye <= montant_total),
+                          CONSTRAINT fk_facture_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE RESTRICT
 );
 
 CREATE TABLE actes (
-    id_a         INT            NOT NULL AUTO_INCREMENT,
-    nom          VARCHAR(150)   NOT NULL,
-    categorie    VARCHAR(100)   NOT NULL,
-    prix_de_base DECIMAL(10, 2) NOT NULL,
-    CONSTRAINT pk_actes PRIMARY KEY (id_a),
-    CONSTRAINT chk_actes_prix CHECK (prix_de_base >= 0)
+                       id_acte           INT            NOT NULL AUTO_INCREMENT,
+                       code              VARCHAR(30)    NOT NULL,
+                       libelle           VARCHAR(200)   NOT NULL,
+                       description       TEXT           NULL,
+                       prix_de_base      DECIMAL(10, 2) NOT NULL,
+                       duree_estimee_min INT            NULL,
+                       actif             BOOLEAN        NOT NULL DEFAULT TRUE,
+                       CONSTRAINT pk_actes PRIMARY KEY (id_acte),
+                       CONSTRAINT uq_actes_code UNIQUE (code),
+                       CONSTRAINT chk_actes_prix CHECK (prix_de_base >= 0),
+                       CONSTRAINT chk_actes_duree CHECK (duree_estimee_min IS NULL OR duree_estimee_min > 0)
 );
+
+CREATE INDEX idx_actes_libelle ON actes (libelle);
 
 CREATE TABLE ligne_consultations (
-    id              INT            NOT NULL AUTO_INCREMENT,
-    prix_patient    DECIMAL(10, 2) NOT NULL,
-    num_dent        INT            NULL,
-    id_consultation INT            NOT NULL,
-    id_acte         INT            NOT NULL,
-    CONSTRAINT pk_ligne_consultations PRIMARY KEY (id),
-    CONSTRAINT chk_lc_prix CHECK (prix_patient >= 0),
-    CONSTRAINT chk_lc_num_dent CHECK (num_dent IS NULL OR num_dent > 0),
-    CONSTRAINT fk_lc_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_c) ON DELETE CASCADE,
-    CONSTRAINT fk_lc_acte    FOREIGN KEY (id_acte)         REFERENCES actes(id_a) ON DELETE RESTRICT
+                                     id_ligne        INT            NOT NULL AUTO_INCREMENT,
+                                     prix_patient    DECIMAL(10, 2) NOT NULL,
+                                     num_dent        INT            NULL, -- numérotation FDI (11-48)
+                                     quantite        INT            NOT NULL DEFAULT 1,
+                                     id_consultation INT            NOT NULL,
+                                     id_acte         INT            NOT NULL,
+                                     CONSTRAINT pk_ligne_consultations PRIMARY KEY (id_ligne),
+                                     CONSTRAINT chk_lc_prix CHECK (prix_patient >= 0),
+                                     CONSTRAINT chk_lc_quantite CHECK (quantite > 0),
+                                     CONSTRAINT chk_lc_num_dent CHECK (num_dent IS NULL OR num_dent BETWEEN 11 AND 48),
+                                     CONSTRAINT fk_lc_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE CASCADE,
+                                     CONSTRAINT fk_lc_acte    FOREIGN KEY (id_acte)         REFERENCES actes(id_acte)                 ON DELETE RESTRICT
 );
 
+CREATE INDEX idx_lc_consultation ON ligne_consultations (id_consultation);
+
 CREATE TABLE ordonnances (
-    id              INT  NOT NULL AUTO_INCREMENT,
-    date            DATE NOT NULL,
-    id_consultation INT  NOT NULL,
-    CONSTRAINT pk_ordonnances PRIMARY KEY (id),
-    CONSTRAINT fk_ordonnance_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_c) ON DELETE RESTRICT
+                             id              INT  NOT NULL AUTO_INCREMENT,
+                             date            DATE NOT NULL,
+                             id_consultation INT  NOT NULL,
+                             CONSTRAINT pk_ordonnances PRIMARY KEY (id),
+                             CONSTRAINT fk_ordonnance_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE RESTRICT
 );
 
 CREATE TABLE medicaments (
-    id          INT            NOT NULL AUTO_INCREMENT,
-    nom         VARCHAR(150)   NOT NULL,
-    fournisseur VARCHAR(150)   NULL,
-    prix_estime DECIMAL(10, 2) NOT NULL,
-    CONSTRAINT pk_medicaments PRIMARY KEY (id),
-    CONSTRAINT chk_medicaments_prix CHECK (prix_estime >= 0)
+                             id          INT            NOT NULL AUTO_INCREMENT,
+                             nom         VARCHAR(150)   NOT NULL,
+                             fournisseur VARCHAR(150)   NULL,
+                             prix_estime DECIMAL(10, 2) NOT NULL,
+                             CONSTRAINT pk_medicaments PRIMARY KEY (id),
+                             CONSTRAINT chk_medicaments_prix CHECK (prix_estime >= 0)
 );
 
 CREATE TABLE prescriptions (
-    id            INT          NOT NULL AUTO_INCREMENT,
-    posologie     VARCHAR(255) NOT NULL,
-    id_ordonnance INT          NOT NULL,
-    id_medicament INT          NOT NULL,
-    CONSTRAINT pk_prescriptions PRIMARY KEY (id),
-    CONSTRAINT fk_presc_ordonnance FOREIGN KEY (id_ordonnance) REFERENCES ordonnances(id) ON DELETE CASCADE,
-    CONSTRAINT fk_presc_medicament FOREIGN KEY (id_medicament) REFERENCES medicaments(id) ON DELETE RESTRICT
+                               id            INT          NOT NULL AUTO_INCREMENT,
+                               posologie     VARCHAR(255) NOT NULL,
+                               id_ordonnance INT          NOT NULL,
+                               id_medicament INT          NOT NULL,
+                               CONSTRAINT pk_prescriptions PRIMARY KEY (id),
+                               CONSTRAINT fk_presc_ordonnance FOREIGN KEY (id_ordonnance) REFERENCES ordonnances(id) ON DELETE CASCADE,
+                               CONSTRAINT fk_presc_medicament FOREIGN KEY (id_medicament) REFERENCES medicaments(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE certificats (
-    id              INT  NOT NULL AUTO_INCREMENT,
-    date            DATE NOT NULL,
-    contenu         TEXT NOT NULL,
-    duree_repos     INT  NOT NULL,
-    id_consultation INT  NOT NULL,
-    CONSTRAINT pk_certificats PRIMARY KEY (id),
-    CONSTRAINT chk_certificats_duree CHECK (duree_repos >= 0),
-    CONSTRAINT fk_certificat_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_c) ON DELETE RESTRICT
+                             id              INT  NOT NULL AUTO_INCREMENT,
+                             date            DATE NOT NULL,
+                             contenu         TEXT NOT NULL,
+                             duree_repos     INT  NOT NULL,
+                             id_consultation INT  NOT NULL,
+                             CONSTRAINT pk_certificats PRIMARY KEY (id),
+                             CONSTRAINT chk_certificats_duree CHECK (duree_repos >= 0),
+                             CONSTRAINT fk_certificat_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE RESTRICT
 );
+
+-- Catalogue d'actes de démonstration (Personne 5)
+INSERT INTO actes (id_acte, code, libelle, description, prix_de_base, duree_estimee_min, actif) VALUES
+                                                                                                    (1,  'CONS_INIT',   'Consultation initiale',           'Examen clinique et diagnostic initial',                    150.00,  30, TRUE),
+                                                                                                    (2,  'RADIO_PAN',   'Radiographie panoramique',        'Cliché panoramique numérique',                             250.00,  15, TRUE),
+                                                                                                    (3,  'DETARTRAGE',  'Détartrage',                      'Détartrage et polissage',                                  200.00,  45, TRUE),
+                                                                                                    (4,  'OBT_COMP',    'Obturation composite',            'Restauration en composite (1 face)',                       300.00,  40, TRUE),
+                                                                                                    (5,  'OBT_AMAL',    'Obturation amalgame',             'Restauration en amalgame',                                 250.00,  35, TRUE),
+                                                                                                    (6,  'EXT_SIMPLE',  'Extraction simple',               'Extraction dentaire simple',                               350.00,  30, TRUE),
+                                                                                                    (7,  'EXT_CHIR',    'Extraction chirurgicale',         'Extraction chirurgicale avec alvéolectomie',               600.00,  60, TRUE),
+                                                                                                    (8,  'DEVITAL',     'Dévitalisation',                  'Traitement endodontique (1 canal)',                        500.00,  60, TRUE),
+                                                                                                    (9,  'COURONNE',    'Couronne céramo-métallique',      'Couronne céramique sur infrastructure métallique',        1800.00, 90, TRUE),
+                                                                                                    (10, 'IMPLANT',     'Pose d''implant',                 'Pose d''un implant dentaire (hors prothèse)',             3500.00, 90, TRUE),
+                                                                                                    (11, 'BLANCHIMENT', 'Blanchiment dentaire',            'Blanchiment au fauteuil',                                  800.00,  60, TRUE),
+                                                                                                    (12, 'SCELLEMENT',  'Scellement de sillons',           'Scellement préventif des sillons',                         150.00,  20, TRUE);
