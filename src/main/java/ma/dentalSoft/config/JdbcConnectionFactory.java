@@ -32,6 +32,7 @@ public final class JdbcConnectionFactory {
         return null;
     }
 
+
     private static String getRequiredSetting(Properties properties, String propertyKey, String envKey) {
         if (envKey != null) {
             var envValue = System.getenv(envKey);
@@ -39,10 +40,16 @@ public final class JdbcConnectionFactory {
                 return envValue.trim();
             }
         }
+
         var value = properties.getProperty(propertyKey);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Propriété JDBC obligatoire absente : " + propertyKey);
+
+        if (value == null) {
+            throw new IllegalStateException(
+                    "Propriété JDBC obligatoire absente : " + propertyKey
+            );
         }
+
         return value.trim();
     }
+
 }
