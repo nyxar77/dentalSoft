@@ -1,3 +1,4 @@
+
 package ma.dentalSoft.config;
 
 import java.io.IOException;
@@ -6,153 +7,434 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+
 import ma.dentalSoft.repository.api.PatientRepo;
+import ma.dentalSoft.repository.api.RDVRepository;
 import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.repository.api.ConsultationRepo;
 import ma.dentalSoft.repository.api.LigneConsultationRepo;
+
+import ma.dentalSoft.service.api.PatientService;
+import ma.dentalSoft.service.api.RDVService;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.ConsultationService;
+
+import ma.dentalSoft.ui.controllers.PatientController;
+import ma.dentalSoft.ui.controllers.RDVController;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
-import ma.dentalSoft.service.api.PatientService;
-import ma.dentalSoft.ui.controllers.PatientController;
 
 /**
- * Conteneur IoC (Factory / Singleton) qui instancie les composants par réflexion.
+ * Conteneur IoC (Factory / Singleton)
+ * Instancie les composants par réflexion.
  */
 public class ApplicationContext {
 
-    private static final ApplicationContext INSTANCE = new ApplicationContext();
+    private static final ApplicationContext INSTANCE =
+            new ApplicationContext();
 
-    private final Map<Class<?>, Object> beansByClass = new HashMap<>();
-    private final Map<String, Object> beans = new HashMap<>();
+    private final Map<Class<?>, Object> beansByClass =
+            new HashMap<>();
+
+    private final Map<String, Object> beans =
+            new HashMap<>();
+
     private Connection connection;
 
+    // ==========================================
+    // Constructeur privé
+    // ==========================================
+
     private ApplicationContext() {
+
         var cl = Thread.currentThread().getContextClassLoader();
-        try (var configFile = cl.getResourceAsStream("application.properties")) {
+
+        try (var configFile =
+                     cl.getResourceAsStream("application.properties")) {
+
             if (configFile == null) {
-                throw new IOException("Fichier application.properties introuvable dans le classpath");
+                throw new IOException(
+                        "Fichier application.properties introuvable."
+                );
             }
 
             Properties props = new Properties();
             props.load(configFile);
 
-            var patientRepoClassName = props.getProperty("dao.patientDao");
-            var patientServiceClassName = props.getProperty("service.patientService");
-            var patientControllerClassName = props.getProperty("controller.patientController");
+            // ==========================================
+            // 1. Chargement des classes Patient
+            // ==========================================
 
-            var cPatientRepo = Class.forName(patientRepoClassName);
-            var cPatientService = Class.forName(patientServiceClassName);
-            var cPatientCtr = Class.forName(patientControllerClassName);
+            Class<?> cPatientRepo = Class.forName(
+                    props.getProperty("dao.patientDao")
+            );
 
-            var acteRepoClassName = props.getProperty("dao.acteDao");
-            var ligneRepoClassName = props.getProperty("dao.ligneConsultationDao");
-            var consultationRepoClassName = props.getProperty("dao.consultationDao");
-            var acteServiceClassName = props.getProperty("service.acteService");
-            var consultationServiceClassName = props.getProperty("service.consultationService");
-            var acteControllerClassName = props.getProperty("controller.acteController");
-            var consultationControllerClassName = props.getProperty("controller.consultationController");
+            Class<?> cPatientService = Class.forName(
+                    props.getProperty("service.patientService")
+            );
 
-            connection = JdbcConnectionFactory.createConnection(props);
+            Class<?> cPatientCtr = Class.forName(
+                    props.getProperty("controller.patientController")
+            );
 
-            PatientRepo repo = instantiateRepo(cPatientRepo, connection);
-            PatientService service = (PatientService) cPatientService
-                    .getDeclaredConstructor(PatientRepo.class)
-                    .newInstance(repo);
-            PatientController controller = (PatientController) cPatientCtr
-                    .getDeclaredConstructor(PatientService.class)
-                    .newInstance(service);
+            // ==========================================
+            // 2. Chargement des classes RDV
+            // ==========================================
 
-            // ---- Module Consultations & Catalogue des Actes ----
-            ActeRepo acteRepo = (ActeRepo) Class.forName(acteRepoClassName)
-                    .getDeclaredConstructor(Connection.class)
-                    .newInstance(connection);
-            LigneConsultationRepo ligneRepo = (LigneConsultationRepo) Class.forName(ligneRepoClassName)
-                    .getDeclaredConstructor(Connection.class, ActeRepo.class)
-                    .newInstance(connection, acteRepo);
-            ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(consultationRepoClassName)
-                    .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
-                    .newInstance(connection, ligneRepo);
-            ActeService acteService = (ActeService) Class.forName(acteServiceClassName)
-                    .getDeclaredConstructor(ActeRepo.class)
-                    .newInstance(acteRepo);
-            ConsultationService consultationService = (ConsultationService) Class.forName(consultationServiceClassName)
-                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
-                    .newInstance(consultationRepo, ligneRepo, acteRepo);
-            ActeController acteController = (ActeController) Class.forName(acteControllerClassName)
-                    .getDeclaredConstructor(ActeService.class)
-                    .newInstance(acteService);
-            ConsultationController consultationController = (ConsultationController) Class.forName(consultationControllerClassName)
-                    .getDeclaredConstructor(ConsultationService.class)
-                    .newInstance(consultationService);
+            Class<?> cRdvRepo = Class.forName(
+                    props.getProperty("dao.rdvDao")
+            );
 
-            beansByClass.put(Connection.class, connection);
-            beansByClass.put(ActeRepo.class, acteRepo);
-            beansByClass.put(LigneConsultationRepo.class, ligneRepo);
-            beansByClass.put(ConsultationRepo.class, consultationRepo);
-            beansByClass.put(ActeService.class, acteService);
-            beansByClass.put(ConsultationService.class, consultationService);
-            beansByClass.put(ActeController.class, acteController);
-            beansByClass.put(ConsultationController.class, consultationController);
-            beansByClass.put(PatientRepo.class, repo);
-            beansByClass.put(PatientService.class, service);
-            beansByClass.put(PatientController.class, controller);
+            Class<?> cRdvService = Class.forName(
+                    props.getProperty("service.rdvService")
+            );
 
-            beans.put("connection", connection);
-            beans.put("repo", repo);
-            beans.put("service", service);
-            beans.put("controller", controller);
+            Class<?> cRdvCtr = Class.forName(
+                    props.getProperty("controller.rdvController")
+            );
 
-            Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
-        } catch (IOException e) {
-            System.err.println("Error loading data from properties file : " + e.getMessage());
-        } catch (ClassNotFoundException e) {
-            System.err.println("Error while loading Class (Class Name may be wrong) : " + e.getMessage());
-        } catch (NoSuchMethodException e) {
-            System.err.println("Error while calling Constructor : " + e.getMessage());
-        } catch (InstantiationException e) {
-            System.err.println("Error while creating instance : " + e.getMessage());
+            // ==========================================
+            // 3. Chargement des classes Acte
+            // ==========================================
+
+            Class<?> cActeRepo = Class.forName(
+                    props.getProperty("dao.acteDao")
+            );
+
+            Class<?> cActeService = Class.forName(
+                    props.getProperty("service.acteService")
+            );
+
+            Class<?> cActeCtr = Class.forName(
+                    props.getProperty("controller.acteController")
+            );
+
+            // ==========================================
+            // 4. Chargement des classes Consultation
+            // ==========================================
+
+            Class<?> cLigneRepo = Class.forName(
+                    props.getProperty("dao.ligneConsultationDao")
+            );
+
+            Class<?> cConsultationRepo = Class.forName(
+                    props.getProperty("dao.consultationDao")
+            );
+
+            Class<?> cConsultationService = Class.forName(
+                    props.getProperty("service.consultationService")
+            );
+
+            Class<?> cConsultationCtr = Class.forName(
+                    props.getProperty("controller.consultationController")
+            );
+
+            // ==========================================
+            // 5. Connexion à la base de données
+            // ==========================================
+
+            connection =
+                    JdbcConnectionFactory.createConnection(props);
+
+            // ==========================================
+            // 6. Initialisation du module Patient
+            // ==========================================
+
+            PatientRepo patientRepo =
+                    instantiateRepo(cPatientRepo, connection);
+
+            PatientService patientService =
+                    (PatientService) cPatientService
+                            .getDeclaredConstructor(PatientRepo.class)
+                            .newInstance(patientRepo);
+
+            PatientController patientController =
+                    (PatientController) cPatientCtr
+                            .getDeclaredConstructor(PatientService.class)
+                            .newInstance(patientService);
+
+            // ==========================================
+            // 7. Initialisation du module RDV
+            // ==========================================
+
+            RDVRepository rdvRepo =
+                    instantiateRepo(cRdvRepo, connection);
+
+            RDVService rdvService =
+                    (RDVService) cRdvService
+                            .getDeclaredConstructor(RDVRepository.class)
+                            .newInstance(rdvRepo);
+
+            RDVController rdvController =
+                    (RDVController) cRdvCtr
+                            .getDeclaredConstructor(RDVService.class)
+                            .newInstance(rdvService);
+
+            // ==========================================
+            // 8. Initialisation du module Acte
+            // ==========================================
+
+            ActeRepo acteRepo =
+                    (ActeRepo) cActeRepo
+                            .getDeclaredConstructor(Connection.class)
+                            .newInstance(connection);
+
+            ActeService acteService =
+                    (ActeService) cActeService
+                            .getDeclaredConstructor(ActeRepo.class)
+                            .newInstance(acteRepo);
+
+            ActeController acteController =
+                    (ActeController) cActeCtr
+                            .getDeclaredConstructor(ActeService.class)
+                            .newInstance(acteService);
+
+            // ==========================================
+            // 9. Initialisation du module Consultation
+            // ==========================================
+
+            LigneConsultationRepo ligneRepo =
+                    (LigneConsultationRepo) cLigneRepo
+                            .getDeclaredConstructor(
+                                    Connection.class,
+                                    ActeRepo.class
+                            )
+                            .newInstance(connection, acteRepo);
+
+            ConsultationRepo consultationRepo =
+                    (ConsultationRepo) cConsultationRepo
+                            .getDeclaredConstructor(
+                                    Connection.class,
+                                    LigneConsultationRepo.class
+                            )
+                            .newInstance(connection, ligneRepo);
+
+            ConsultationService consultationService =
+                    (ConsultationService) cConsultationService
+                            .getDeclaredConstructor(
+                                    ConsultationRepo.class,
+                                    LigneConsultationRepo.class,
+                                    ActeRepo.class
+                            )
+                            .newInstance(
+                                    consultationRepo,
+                                    ligneRepo,
+                                    acteRepo
+                            );
+
+            ConsultationController consultationController =
+                    (ConsultationController) cConsultationCtr
+                            .getDeclaredConstructor(
+                                    ConsultationService.class
+                            )
+                            .newInstance(consultationService);
+
+            // ==========================================
+            // 10. Enregistrement des beans Patient
+            // ==========================================
+
+            registerBean(
+                    PatientRepo.class,
+                    "patientRepo",
+                    patientRepo
+            );
+
+            registerBean(
+                    PatientService.class,
+                    "patientService",
+                    patientService
+            );
+
+            registerBean(
+                    PatientController.class,
+                    "patientController",
+                    patientController
+            );
+
+            // ==========================================
+            // 11. Enregistrement des beans RDV
+            // ==========================================
+
+            registerBean(
+                    RDVRepository.class,
+                    "rdvRepo",
+                    rdvRepo
+            );
+
+            registerBean(
+                    RDVService.class,
+                    "rdvService",
+                    rdvService
+            );
+
+            registerBean(
+                    RDVController.class,
+                    "rdvController",
+                    rdvController
+            );
+
+            // ==========================================
+            // 12. Enregistrement des beans Acte
+            // ==========================================
+
+            registerBean(
+                    ActeRepo.class,
+                    "acteRepo",
+                    acteRepo
+            );
+
+            registerBean(
+                    ActeService.class,
+                    "acteService",
+                    acteService
+            );
+
+            registerBean(
+                    ActeController.class,
+                    "acteController",
+                    acteController
+            );
+
+            // ==========================================
+            // 13. Enregistrement des beans Consultation
+            // ==========================================
+
+            registerBean(
+                    LigneConsultationRepo.class,
+                    "ligneConsultationRepo",
+                    ligneRepo
+            );
+
+            registerBean(
+                    ConsultationRepo.class,
+                    "consultationRepo",
+                    consultationRepo
+            );
+
+            registerBean(
+                    ConsultationService.class,
+                    "consultationService",
+                    consultationService
+            );
+
+            registerBean(
+                    ConsultationController.class,
+                    "consultationController",
+                    consultationController
+            );
+
+            // ==========================================
+            // 14. Enregistrement de la connexion
+            // ==========================================
+
+            registerBean(
+                    Connection.class,
+                    "connection",
+                    connection
+            );
+
+            // ==========================================
+            // 15. Fermeture automatique de la connexion
+            // ==========================================
+
+            Runtime.getRuntime().addShutdownHook(
+                    new Thread(this::closeConnection)
+            );
+
         } catch (Exception e) {
-            System.err.println("Error : " + e.getMessage());
+
+            System.err.println(
+                    "Erreur d'initialisation ApplicationContext : "
+                            + e.getMessage()
+            );
+
+            e.printStackTrace();
+
+            throw new IllegalStateException(
+                    "Impossible d'initialiser ApplicationContext",
+                    e
+            );
         }
     }
 
-    private static PatientRepo instantiateRepo(Class<?> repoClass, Connection connection)
-            throws ReflectiveOperationException {
-        try {
-            return (PatientRepo) repoClass
-                    .getDeclaredConstructor(Connection.class)
-                    .newInstance(connection);
-        } catch (NoSuchMethodException ignored) {
-            return (PatientRepo) repoClass
-                    .getDeclaredConstructor()
-                    .newInstance();
-        }
+    // ==========================================
+    // Méthode générique d'enregistrement
+    // ==========================================
+
+    private <T> void registerBean(
+            Class<T> beanClass,
+            String beanName,
+            T instance
+    ) {
+
+        beansByClass.put(beanClass, instance);
+        beans.put(beanName, instance);
     }
+
+    // ==========================================
+    // Initialisation des repositories
+    // ==========================================
+
+    private static <T> T instantiateRepo(
+            Class<?> repoClass,
+            Connection connection
+    ) throws ReflectiveOperationException {
+
+        return (T) repoClass
+                .getDeclaredConstructor(Connection.class)
+                .newInstance(connection);
+    }
+
+    // ==========================================
+    // Accès au Singleton ApplicationContext
+    // ==========================================
 
     public static ApplicationContext getInstance() {
         return INSTANCE;
     }
 
+    // ==========================================
+    // Récupération des beans par classe
+    // ==========================================
+
     public <T> T getBean(Class<T> beanClass) {
-        return beanClass.cast(beansByClass.get(beanClass));
+
+        return beanClass.cast(
+                beansByClass.get(beanClass)
+        );
     }
 
+    // ==========================================
+    // Récupération des beans par nom
+    // ==========================================
+
     public Object getBean(String beanName) {
+
         return beans.get(beanName);
     }
 
+    // ==========================================
+    // Fermeture de la connexion JDBC
+    // ==========================================
+
     private void closeConnection() {
+
         if (connection == null) {
             return;
         }
+
         try {
+
             if (!connection.isClosed()) {
                 connection.close();
             }
+
         } catch (SQLException e) {
-            System.err.println("Error while closing JDBC connection : " + e.getMessage());
+
+            System.err.println(
+                    "Erreur lors de la fermeture JDBC : "
+                            + e.getMessage()
+            );
         }
     }
 }
