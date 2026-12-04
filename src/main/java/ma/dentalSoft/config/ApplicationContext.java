@@ -7,6 +7,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 import ma.dentalSoft.repository.api.PatientRepo;
+import ma.dentalSoft.repository.api.ActeRepo;
+import ma.dentalSoft.repository.api.ConsultationRepo;
+import ma.dentalSoft.repository.api.LigneConsultationRepo;
+import ma.dentalSoft.service.api.ActeService;
+import ma.dentalSoft.service.api.ConsultationService;
+import ma.dentalSoft.ui.controllers.ActeController;
+import ma.dentalSoft.ui.controllers.ConsultationController;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.ui.controllers.PatientController;
 
@@ -39,6 +46,14 @@ public class ApplicationContext {
             var cPatientService = Class.forName(patientServiceClassName);
             var cPatientCtr = Class.forName(patientControllerClassName);
 
+            var acteRepoClassName = props.getProperty("dao.acteDao");
+            var ligneRepoClassName = props.getProperty("dao.ligneConsultationDao");
+            var consultationRepoClassName = props.getProperty("dao.consultationDao");
+            var acteServiceClassName = props.getProperty("service.acteService");
+            var consultationServiceClassName = props.getProperty("service.consultationService");
+            var acteControllerClassName = props.getProperty("controller.acteController");
+            var consultationControllerClassName = props.getProperty("controller.consultationController");
+
             connection = JdbcConnectionFactory.createConnection(props);
 
             PatientRepo repo = instantiateRepo(cPatientRepo, connection);
@@ -49,7 +64,37 @@ public class ApplicationContext {
                     .getDeclaredConstructor(PatientService.class)
                     .newInstance(service);
 
+            // ---- Module Consultations & Catalogue des Actes ----
+            ActeRepo acteRepo = (ActeRepo) Class.forName(acteRepoClassName)
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+            LigneConsultationRepo ligneRepo = (LigneConsultationRepo) Class.forName(ligneRepoClassName)
+                    .getDeclaredConstructor(Connection.class, ActeRepo.class)
+                    .newInstance(connection, acteRepo);
+            ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(consultationRepoClassName)
+                    .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
+                    .newInstance(connection, ligneRepo);
+            ActeService acteService = (ActeService) Class.forName(acteServiceClassName)
+                    .getDeclaredConstructor(ActeRepo.class)
+                    .newInstance(acteRepo);
+            ConsultationService consultationService = (ConsultationService) Class.forName(consultationServiceClassName)
+                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
+                    .newInstance(consultationRepo, ligneRepo, acteRepo);
+            ActeController acteController = (ActeController) Class.forName(acteControllerClassName)
+                    .getDeclaredConstructor(ActeService.class)
+                    .newInstance(acteService);
+            ConsultationController consultationController = (ConsultationController) Class.forName(consultationControllerClassName)
+                    .getDeclaredConstructor(ConsultationService.class)
+                    .newInstance(consultationService);
+
             beansByClass.put(Connection.class, connection);
+            beansByClass.put(ActeRepo.class, acteRepo);
+            beansByClass.put(LigneConsultationRepo.class, ligneRepo);
+            beansByClass.put(ConsultationRepo.class, consultationRepo);
+            beansByClass.put(ActeService.class, acteService);
+            beansByClass.put(ConsultationService.class, consultationService);
+            beansByClass.put(ActeController.class, acteController);
+            beansByClass.put(ConsultationController.class, consultationController);
             beansByClass.put(PatientRepo.class, repo);
             beansByClass.put(PatientService.class, service);
             beansByClass.put(PatientController.class, controller);
