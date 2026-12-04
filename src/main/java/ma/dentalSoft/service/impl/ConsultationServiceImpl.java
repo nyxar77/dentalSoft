@@ -20,12 +20,7 @@ import ma.dentalSoft.repository.api.LigneConsultationRepo;
 import ma.dentalSoft.service.api.ConsultationService;
 import ma.dentalSoft.exceptions.ServiceException;
 
-/**
- * Première version du service Consultation (semaine 1).
- * - startFromRdv : crée une consultation EN_COURS
- * - addLigne : ajoute une ligne d'acte avec prix initialisé depuis le catalogue si besoin
- * La transaction complète (RDV → TERMINE + validations avancées) arrive en semaine 2.
- */
+
 @AllArgsConstructor
 public class ConsultationServiceImpl implements ConsultationService {
 

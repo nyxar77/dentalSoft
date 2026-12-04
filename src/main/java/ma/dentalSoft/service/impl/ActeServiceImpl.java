@@ -13,7 +13,7 @@ import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.exceptions.ServiceException;
 
-/** Implémentation complète du catalogue des actes (CRUD + validations). */
+
 @AllArgsConstructor
 public class ActeServiceImpl implements ActeService {
 

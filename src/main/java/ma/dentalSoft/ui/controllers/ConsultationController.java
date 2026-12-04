@@ -10,7 +10,6 @@ import ma.dentalSoft.dto.ConsultationDetailsDto;
 import ma.dentalSoft.dto.ConsultationSummaryDto;
 import ma.dentalSoft.service.api.ConsultationService;
 
-/** Contrôleur (squelette) : Consultation (semaine 1). */
 @AllArgsConstructor
 public class ConsultationController {
 

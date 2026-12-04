@@ -6,7 +6,6 @@ import ma.dentalSoft.dto.ActeUpdateRequest;
 import ma.dentalSoft.dto.ActeDetailsDto;
 import ma.dentalSoft.dto.ActeSummaryDto;
 
-/** Cas d'utilisation du catalogue des actes dentaires. */
 public interface ActeService {
 
     List<ActeSummaryDto> findAll();

@@ -8,7 +8,6 @@ import ma.dentalSoft.dto.ActeDetailsDto;
 import ma.dentalSoft.dto.ActeSummaryDto;
 import ma.dentalSoft.service.api.ActeService;
 
-/** Contrôleur (squelette) : Acte (semaine 1). */
 @AllArgsConstructor
 public class ActeController {
 
