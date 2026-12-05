@@ -12,12 +12,42 @@ jobs:
     name: Maven tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: dentalsoft
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@d9186cbdca7adedf113a159fa91f725a27866771 # v31
-      - run: nix develop --command mvn --batch-mode test
+      - name: Ensure Xvfb is available for Swing UI launch tests
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq xvfb
+          fi
+      - name: Compile, test all modules against MySQL + Swing UI, package & launch JAR
+        env:
+          DENTALSOFT_CI: "true"
+          DENTALSOFT_DB_URL: "jdbc:mysql://127.0.0.1:3306/dentalsoft"
+          DENTALSOFT_DB_USER: "root"
+          DENTALSOFT_DB_PASSWORD: ""
+        run: |
+          xvfb-run -a nix develop --command bash -euo pipefail -c '
+            mvn --batch-mode package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
+            java -cp "target/DentalSoft-1.0-SNAPSHOT.jar:target/lib/*" ma.dentalSoft.DentalSoftApp
+          '
 
   spotbugs:
     name: SpotBugs

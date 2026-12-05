@@ -6,16 +6,24 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import ma.dentalSoft.repository.api.PatientRepo;
 import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.repository.api.ConsultationRepo;
+import ma.dentalSoft.repository.api.FactureRepo;
 import ma.dentalSoft.repository.api.LigneConsultationRepo;
+import ma.dentalSoft.repository.api.MedicamentRepo;
+import ma.dentalSoft.repository.api.PatientRepo;
+import ma.dentalSoft.repository.api.UserRepo;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.ConsultationService;
+import ma.dentalSoft.service.api.FactureService;
+import ma.dentalSoft.service.api.MedicamentService;
+import ma.dentalSoft.service.api.PatientService;
+import ma.dentalSoft.service.api.UserService;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
-import ma.dentalSoft.service.api.PatientService;
+import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.PatientController;
+import ma.dentalSoft.ui.controllers.UserController;
 
 /**
  * Conteneur IoC (Factory / Singleton) qui instancie les composants par réflexion.
@@ -38,23 +46,12 @@ public class ApplicationContext {
             Properties props = new Properties();
             props.load(configFile);
 
-            var patientRepoClassName = props.getProperty("dao.patientDao");
-            var patientServiceClassName = props.getProperty("service.patientService");
-            var patientControllerClassName = props.getProperty("controller.patientController");
-
-            var cPatientRepo = Class.forName(patientRepoClassName);
-            var cPatientService = Class.forName(patientServiceClassName);
-            var cPatientCtr = Class.forName(patientControllerClassName);
-
-            var acteRepoClassName = props.getProperty("dao.acteDao");
-            var ligneRepoClassName = props.getProperty("dao.ligneConsultationDao");
-            var consultationRepoClassName = props.getProperty("dao.consultationDao");
-            var acteServiceClassName = props.getProperty("service.acteService");
-            var consultationServiceClassName = props.getProperty("service.consultationService");
-            var acteControllerClassName = props.getProperty("controller.acteController");
-            var consultationControllerClassName = props.getProperty("controller.consultationController");
-
             connection = JdbcConnectionFactory.createConnection(props);
+
+            // ---- Module Patient ----
+            var cPatientRepo = Class.forName(props.getProperty("dao.patientDao"));
+            var cPatientService = Class.forName(props.getProperty("service.patientService"));
+            var cPatientCtr = Class.forName(props.getProperty("controller.patientController"));
 
             PatientRepo repo = instantiateRepo(cPatientRepo, connection);
             PatientService service = (PatientService) cPatientService
@@ -64,30 +61,75 @@ public class ApplicationContext {
                     .getDeclaredConstructor(PatientService.class)
                     .newInstance(service);
 
-            // ---- Module Consultations & Catalogue des Actes ----
-            ActeRepo acteRepo = (ActeRepo) Class.forName(acteRepoClassName)
+            // ---- Module Utilisateurs (Personne 1) ----
+            UserRepo userRepo = (UserRepo) Class.forName(props.getProperty("dao.userDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
-            LigneConsultationRepo ligneRepo = (LigneConsultationRepo) Class.forName(ligneRepoClassName)
+            UserService userService = (UserService) Class.forName(props.getProperty("service.userService"))
+                    .getDeclaredConstructor(UserRepo.class)
+                    .newInstance(userRepo);
+            UserController userController = (UserController) Class.forName(props.getProperty("controller.userController"))
+                    .getDeclaredConstructor(UserService.class)
+                    .newInstance(userService);
+
+            // ---- Module Facturation (Personne 2) ----
+            FactureRepo factureRepo = (FactureRepo) Class.forName(props.getProperty("dao.factureDao"))
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+            FactureService factureService = (FactureService) Class.forName(props.getProperty("service.factureService"))
+                    .getDeclaredConstructor(FactureRepo.class)
+                    .newInstance(factureRepo);
+            FactureController factureController = (FactureController) Class.forName(
+                            props.getProperty("controller.factureController"))
+                    .getDeclaredConstructor(FactureService.class)
+                    .newInstance(factureService);
+
+            // ---- Module Consultations & Catalogue des Actes (Personne 5) ----
+            ActeRepo acteRepo = (ActeRepo) Class.forName(props.getProperty("dao.acteDao"))
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+            LigneConsultationRepo ligneRepo = (LigneConsultationRepo) Class.forName(
+                            props.getProperty("dao.ligneConsultationDao"))
                     .getDeclaredConstructor(Connection.class, ActeRepo.class)
                     .newInstance(connection, acteRepo);
-            ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(consultationRepoClassName)
+            ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(
+                            props.getProperty("dao.consultationDao"))
                     .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
                     .newInstance(connection, ligneRepo);
-            ActeService acteService = (ActeService) Class.forName(acteServiceClassName)
+            ActeService acteService = (ActeService) Class.forName(props.getProperty("service.acteService"))
                     .getDeclaredConstructor(ActeRepo.class)
                     .newInstance(acteRepo);
-            ConsultationService consultationService = (ConsultationService) Class.forName(consultationServiceClassName)
+            ConsultationService consultationService = (ConsultationService) Class.forName(
+                            props.getProperty("service.consultationService"))
                     .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
                     .newInstance(consultationRepo, ligneRepo, acteRepo);
-            ActeController acteController = (ActeController) Class.forName(acteControllerClassName)
+            ActeController acteController = (ActeController) Class.forName(props.getProperty("controller.acteController"))
                     .getDeclaredConstructor(ActeService.class)
                     .newInstance(acteService);
-            ConsultationController consultationController = (ConsultationController) Class.forName(consultationControllerClassName)
+            ConsultationController consultationController = (ConsultationController) Class.forName(
+                            props.getProperty("controller.consultationController"))
                     .getDeclaredConstructor(ConsultationService.class)
                     .newInstance(consultationService);
 
+            // ---- Module Médicaments (Personne 6) ----
+            MedicamentRepo medicamentRepo = (MedicamentRepo) Class.forName(props.getProperty("dao.medicamentDao"))
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+            MedicamentService medicamentService = (MedicamentService) Class.forName(
+                            props.getProperty("service.medicamentService"))
+                    .getDeclaredConstructor(MedicamentRepo.class)
+                    .newInstance(medicamentRepo);
+
             beansByClass.put(Connection.class, connection);
+            beansByClass.put(PatientRepo.class, repo);
+            beansByClass.put(PatientService.class, service);
+            beansByClass.put(PatientController.class, controller);
+            beansByClass.put(UserRepo.class, userRepo);
+            beansByClass.put(UserService.class, userService);
+            beansByClass.put(UserController.class, userController);
+            beansByClass.put(FactureRepo.class, factureRepo);
+            beansByClass.put(FactureService.class, factureService);
+            beansByClass.put(FactureController.class, factureController);
             beansByClass.put(ActeRepo.class, acteRepo);
             beansByClass.put(LigneConsultationRepo.class, ligneRepo);
             beansByClass.put(ConsultationRepo.class, consultationRepo);
@@ -95,9 +137,8 @@ public class ApplicationContext {
             beansByClass.put(ConsultationService.class, consultationService);
             beansByClass.put(ActeController.class, acteController);
             beansByClass.put(ConsultationController.class, consultationController);
-            beansByClass.put(PatientRepo.class, repo);
-            beansByClass.put(PatientService.class, service);
-            beansByClass.put(PatientController.class, controller);
+            beansByClass.put(MedicamentRepo.class, medicamentRepo);
+            beansByClass.put(MedicamentService.class, medicamentService);
 
             beans.put("connection", connection);
             beans.put("repo", repo);

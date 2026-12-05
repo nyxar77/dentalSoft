@@ -89,12 +89,14 @@ CREATE TABLE consultations (
                                statut            VARCHAR(20)  NOT NULL DEFAULT 'EN_COURS',
                                id_patient        INT          NOT NULL,
                                id_medecin        INT          NOT NULL,
+                               id_dm             INT          NULL,
                                id_rdv            INT          NULL, -- NULL = consultation sans rendez-vous
                                CONSTRAINT pk_consultations PRIMARY KEY (id_consultation),
                                CONSTRAINT uq_consultations_rdv UNIQUE (id_rdv),
                                CONSTRAINT chk_consult_statut CHECK (statut IN ('EN_COURS', 'TERMINEE', 'ANNULEE')),
                                CONSTRAINT fk_consult_patient FOREIGN KEY (id_patient) REFERENCES patients(id_p) ON DELETE RESTRICT,
                                CONSTRAINT fk_consult_medecin FOREIGN KEY (id_medecin) REFERENCES users(id)      ON DELETE RESTRICT,
+                               CONSTRAINT fk_consult_dm      FOREIGN KEY (id_dm)      REFERENCES dossier_medical(id_dm) ON DELETE RESTRICT,
                                CONSTRAINT fk_consult_rdv     FOREIGN KEY (id_rdv)     REFERENCES rdv(id_rdv)    ON DELETE RESTRICT
 );
 
@@ -186,6 +188,22 @@ CREATE TABLE certificats (
                              CONSTRAINT chk_certificats_duree CHECK (duree_repos >= 0),
                              CONSTRAINT fk_certificat_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE RESTRICT
 );
+
+-- Données initiales de démonstration (Utilisateurs, Patients, Médicaments)
+INSERT INTO users (id, nom, email, mot_de_passe, role, specialite) VALUES
+    (1, 'Admin Principal',  'admin@dentalsoft.ma',      'admin123',  'ADMIN',      NULL),
+    (2, 'Dr. Salma Bennani', 'salma@dentalsoft.ma',     'medecin123','MEDECIN',    'Orthodontie'),
+    (3, 'Nadia Tazi',       'secretaire@dentalsoft.ma', 'sec123',    'SECRETAIRE', NULL);
+
+INSERT INTO patients (id_p, nom_p, prenom_p, age, email, tel, photo) VALUES
+    (1, 'Alami',   'Youssef', 29, 'youssef.alami@example.com', '0661122334', NULL),
+    (2, 'Chraibi', 'Kenza',   34, 'kenza.chraibi@example.com', '0662233445', NULL),
+    (3, 'Idrissi', 'Mehdi',   22, 'mehdi.idrissi@example.com', '0663344556', NULL);
+
+INSERT INTO medicaments (id, nom, fournisseur, prix_estime) VALUES
+    (1, 'Amoxicilline 1g',  'Laprophan', 45.00),
+    (2, 'Paracétamol 1000', 'Sothema',   15.50),
+    (3, 'Ibuprofène 400mg', 'Cooper',    28.00);
 
 -- Catalogue d'actes de démonstration (Personne 5)
 INSERT INTO actes (id_acte, code, libelle, description, prix_de_base, duree_estimee_min, actif) VALUES
