@@ -41,7 +41,7 @@ Install **Java 25** and **Maven** (or run `nix develop` on Nix):
 mvn test
 
 # Build the JAR and runtime dependencies:
-mvn package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
+mvn package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 
 # Launch the main console entrypoint:
 java -cp "target/DentalSoft-1.0-SNAPSHOT.jar:target/lib/*" ma.dentalSoft.DentalSoftApp
