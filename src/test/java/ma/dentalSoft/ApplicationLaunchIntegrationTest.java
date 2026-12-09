@@ -25,15 +25,20 @@ import ma.dentalSoft.domain.StatutFacture;
 import ma.dentalSoft.dto.ConsultationStartRequest;
 import ma.dentalSoft.dto.FactureCreateDTO;
 import ma.dentalSoft.dto.LigneConsultationRequest;
+import ma.dentalSoft.dto.security.AuthRequest;
 import ma.dentalSoft.service.api.ConsultationService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
+import ma.dentalSoft.service.security.api.AuthService;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
 import ma.dentalSoft.ui.controllers.FactureController;
+import ma.dentalSoft.ui.controllers.LoginController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.UserController;
+import ma.dentalSoft.ui.views.DentalSoftWorkspaceFrame;
+import ma.dentalSoft.ui.views.LoginUI;
 import ma.dentalSoft.ui.views.MedicamentView;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
@@ -151,13 +156,23 @@ class ApplicationLaunchIntegrationTest {
         MedicamentService medicamentService = ctx.getBean(MedicamentService.class);
         assertNotNull(medicamentService);
         assertEquals(3, medicamentService.findAll().size(), "Expected 3 seeded medicaments");
+
+        // 6. Auth module against MySQL seeded users
+        assertTrue(ctx.isReady(), "ApplicationContext must report ready");
+        AuthService authService = ctx.getBean(AuthService.class);
+        assertNotNull(authService);
+        var authResult = authService.authenticate(new AuthRequest("admin@dentalsoft.ma", "admin123"));
+        assertTrue(authResult.isSuccess(), "Seeded admin account should authenticate cleanly");
+        assertNotNull(authResult.getPrincipal());
+        authService.logout();
     }
 
     @Test
     @Order(2)
     void launchesMainApplicationEntrypointCleanly() {
-        assertDoesNotThrow(() -> DentalSoftApp.main(new String[0]));
+        assertDoesNotThrow(() -> DentalSoftApp.main(new String[]{"--cli"}));
         assertNotNull(ApplicationContext.getInstance().getBean(PatientController.class));
+        assertNotNull(ApplicationContext.getInstance().getBean(LoginController.class));
     }
 
     @Test
@@ -193,6 +208,43 @@ class ApplicationLaunchIntegrationTest {
             if (view != null) {
                 SwingUtilities.invokeAndWait(view::dispose);
             }
+        }
+    }
+
+    @Test
+    @Order(4)
+    void launchesSwingLoginAndWorkspaceUiCleanly() throws Exception {
+        if (GraphicsEnvironment.isHeadless()) {
+            if (isStrictCi()) {
+                throw new AssertionError(
+                        "Swing UI launch test requires an X11/Xvfb display in CI, but JVM is headless");
+            }
+            Assumptions.assumeFalse(true, "Skipping Swing window instantiation in headless local shell");
+        }
+
+        var ctx = ApplicationContext.getInstance();
+        LoginController loginController = ctx.getBean(LoginController.class);
+        AuthService authService = ctx.getBean(AuthService.class);
+        var auth = authService.authenticate(new AuthRequest("admin@dentalsoft.ma", "admin123"));
+        assertTrue(auth.isSuccess());
+
+        AtomicReference<LoginUI> loginRef = new AtomicReference<>();
+        AtomicReference<DentalSoftWorkspaceFrame> workspaceRef = new AtomicReference<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                loginRef.set(new LoginUI(loginController));
+                workspaceRef.set(new DentalSoftWorkspaceFrame(auth.getPrincipal(), authService::logout));
+            });
+            assertNotNull(loginRef.get());
+            assertNotNull(workspaceRef.get());
+        } finally {
+            if (workspaceRef.get() != null) {
+                SwingUtilities.invokeAndWait(() -> workspaceRef.get().dispose());
+            }
+            if (loginRef.get() != null) {
+                SwingUtilities.invokeAndWait(() -> loginRef.get().dispose());
+            }
+            authService.logout();
         }
     }
 

@@ -1,6 +1,9 @@
 package ma.dentalSoft.config;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -19,39 +22,53 @@ import ma.dentalSoft.service.api.FactureService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.UserService;
+import ma.dentalSoft.service.security.api.AuthService;
+import ma.dentalSoft.service.security.api.LoginFormValidator;
+import ma.dentalSoft.service.security.api.PasswordEncoder;
+import ma.dentalSoft.service.shared.transaction.JdbcTransactionManager;
+import ma.dentalSoft.shared.consoleLog.ConsoleLogger;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
 import ma.dentalSoft.ui.controllers.FactureController;
+import ma.dentalSoft.ui.controllers.LoginController;
 import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.UserController;
 
 /**
- * Conteneur IoC (Factory / Singleton) qui instancie les composants par réflexion.
+ * Conteneur IoC (Factory / Singleton) qui instancie les composants par réflexion
+ * et charge la configuration externe ou embarquée.
  */
 public class ApplicationContext {
+
+    private static final String CONFIG_PROPERTY = "dentalsoft.config";
+    private static final String CONFIG_FILE = "application.properties";
 
     private static final ApplicationContext INSTANCE = new ApplicationContext();
 
     private final Map<Class<?>, Object> beansByClass = new HashMap<>();
     private final Map<String, Object> beans = new HashMap<>();
     private Connection connection;
+    private String initializationError;
 
     private ApplicationContext() {
-        var cl = Thread.currentThread().getContextClassLoader();
-        try (var configFile = cl.getResourceAsStream("application.properties")) {
-            if (configFile == null) {
-                throw new IOException("Fichier application.properties introuvable dans le classpath");
+        try {
+            Properties props = new Properties();
+            try (InputStream configFile = openConfiguration()) {
+                props.load(configFile);
             }
 
-            Properties props = new Properties();
-            props.load(configFile);
-
             connection = JdbcConnectionFactory.createConnection(props);
+            JdbcTransactionManager transactionManager = null;
+            if (connection != null) {
+                transactionManager = new JdbcTransactionManager(connection);
+            } else {
+                initializationError = "Impossible d'établir la connexion JDBC MySQL.";
+            }
 
             // ---- Module Patient ----
-            var cPatientRepo = Class.forName(props.getProperty("dao.patientDao"));
-            var cPatientService = Class.forName(props.getProperty("service.patientService"));
-            var cPatientCtr = Class.forName(props.getProperty("controller.patientController"));
+            var cPatientRepo = Class.forName(requiredProperty(props, "dao.patientDao"));
+            var cPatientService = Class.forName(requiredProperty(props, "service.patientService"));
+            var cPatientCtr = Class.forName(requiredProperty(props, "controller.patientController"));
 
             PatientRepo repo = instantiateRepo(cPatientRepo, connection);
             PatientService service = (PatientService) cPatientService
@@ -62,65 +79,89 @@ public class ApplicationContext {
                     .newInstance(service);
 
             // ---- Module Utilisateurs (Personne 1) ----
-            UserRepo userRepo = (UserRepo) Class.forName(props.getProperty("dao.userDao"))
+            UserRepo userRepo = (UserRepo) Class.forName(requiredProperty(props, "dao.userDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
-            UserService userService = (UserService) Class.forName(props.getProperty("service.userService"))
+            UserService userService = (UserService) Class.forName(requiredProperty(props, "service.userService"))
                     .getDeclaredConstructor(UserRepo.class)
                     .newInstance(userRepo);
-            UserController userController = (UserController) Class.forName(props.getProperty("controller.userController"))
+            UserController userController = (UserController) Class.forName(
+                            requiredProperty(props, "controller.userController"))
                     .getDeclaredConstructor(UserService.class)
                     .newInstance(userService);
 
             // ---- Module Facturation (Personne 2) ----
-            FactureRepo factureRepo = (FactureRepo) Class.forName(props.getProperty("dao.factureDao"))
+            FactureRepo factureRepo = (FactureRepo) Class.forName(requiredProperty(props, "dao.factureDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
-            FactureService factureService = (FactureService) Class.forName(props.getProperty("service.factureService"))
+            FactureService factureService = (FactureService) Class.forName(
+                            requiredProperty(props, "service.factureService"))
                     .getDeclaredConstructor(FactureRepo.class)
                     .newInstance(factureRepo);
             FactureController factureController = (FactureController) Class.forName(
-                            props.getProperty("controller.factureController"))
+                            requiredProperty(props, "controller.factureController"))
                     .getDeclaredConstructor(FactureService.class)
                     .newInstance(factureService);
 
             // ---- Module Consultations & Catalogue des Actes (Personne 5) ----
-            ActeRepo acteRepo = (ActeRepo) Class.forName(props.getProperty("dao.acteDao"))
+            ActeRepo acteRepo = (ActeRepo) Class.forName(requiredProperty(props, "dao.acteDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
             LigneConsultationRepo ligneRepo = (LigneConsultationRepo) Class.forName(
-                            props.getProperty("dao.ligneConsultationDao"))
+                            requiredProperty(props, "dao.ligneConsultationDao"))
                     .getDeclaredConstructor(Connection.class, ActeRepo.class)
                     .newInstance(connection, acteRepo);
             ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(
-                            props.getProperty("dao.consultationDao"))
+                            requiredProperty(props, "dao.consultationDao"))
                     .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
                     .newInstance(connection, ligneRepo);
-            ActeService acteService = (ActeService) Class.forName(props.getProperty("service.acteService"))
+            ActeService acteService = (ActeService) Class.forName(requiredProperty(props, "service.acteService"))
                     .getDeclaredConstructor(ActeRepo.class)
                     .newInstance(acteRepo);
             ConsultationService consultationService = (ConsultationService) Class.forName(
-                            props.getProperty("service.consultationService"))
+                            requiredProperty(props, "service.consultationService"))
                     .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
                     .newInstance(consultationRepo, ligneRepo, acteRepo);
-            ActeController acteController = (ActeController) Class.forName(props.getProperty("controller.acteController"))
+            ActeController acteController = (ActeController) Class.forName(
+                            requiredProperty(props, "controller.acteController"))
                     .getDeclaredConstructor(ActeService.class)
                     .newInstance(acteService);
             ConsultationController consultationController = (ConsultationController) Class.forName(
-                            props.getProperty("controller.consultationController"))
+                            requiredProperty(props, "controller.consultationController"))
                     .getDeclaredConstructor(ConsultationService.class)
                     .newInstance(consultationService);
 
             // ---- Module Médicaments (Personne 6) ----
-            MedicamentRepo medicamentRepo = (MedicamentRepo) Class.forName(props.getProperty("dao.medicamentDao"))
+            MedicamentRepo medicamentRepo = (MedicamentRepo) Class.forName(
+                            requiredProperty(props, "dao.medicamentDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
             MedicamentService medicamentService = (MedicamentService) Class.forName(
-                            props.getProperty("service.medicamentService"))
+                            requiredProperty(props, "service.medicamentService"))
                     .getDeclaredConstructor(MedicamentRepo.class)
                     .newInstance(medicamentRepo);
 
+            // ---- Module Authentification & Sécurité ----
+            LoginFormValidator loginFormValidator = (LoginFormValidator) Class.forName(
+                            requiredProperty(props, "service.loginFormValidator"))
+                    .getDeclaredConstructor()
+                    .newInstance();
+            PasswordEncoder passwordEncoder = (PasswordEncoder) Class.forName(
+                            requiredProperty(props, "service.passwordEncoder"))
+                    .getDeclaredConstructor()
+                    .newInstance();
+            AuthService authService = (AuthService) Class.forName(requiredProperty(props, "service.authService"))
+                    .getDeclaredConstructor(UserRepo.class, LoginFormValidator.class, PasswordEncoder.class)
+                    .newInstance(userRepo, loginFormValidator, passwordEncoder);
+            LoginController loginController = (LoginController) Class.forName(
+                            requiredProperty(props, "controller.loginController"))
+                    .getDeclaredConstructor(AuthService.class)
+                    .newInstance(authService);
+
             beansByClass.put(Connection.class, connection);
+            if (transactionManager != null) {
+                beansByClass.put(JdbcTransactionManager.class, transactionManager);
+            }
             beansByClass.put(PatientRepo.class, repo);
             beansByClass.put(PatientService.class, service);
             beansByClass.put(PatientController.class, controller);
@@ -139,6 +180,10 @@ public class ApplicationContext {
             beansByClass.put(ConsultationController.class, consultationController);
             beansByClass.put(MedicamentRepo.class, medicamentRepo);
             beansByClass.put(MedicamentService.class, medicamentService);
+            beansByClass.put(LoginFormValidator.class, loginFormValidator);
+            beansByClass.put(PasswordEncoder.class, passwordEncoder);
+            beansByClass.put(AuthService.class, authService);
+            beansByClass.put(LoginController.class, loginController);
 
             beans.put("connection", connection);
             beans.put("repo", repo);
@@ -147,15 +192,19 @@ public class ApplicationContext {
 
             Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
         } catch (IOException e) {
-            System.err.println("Error loading data from properties file : " + e.getMessage());
+            failInitialization("Lecture de application.properties impossible : " + e.getMessage(), e);
         } catch (ClassNotFoundException e) {
-            System.err.println("Error while loading Class (Class Name may be wrong) : " + e.getMessage());
+            failInitialization("Classe introuvable dans application.properties : " + e.getMessage(), e);
         } catch (NoSuchMethodException e) {
-            System.err.println("Error while calling Constructor : " + e.getMessage());
+            failInitialization("Constructeur attendu introuvable : " + e.getMessage(), e);
         } catch (InstantiationException e) {
-            System.err.println("Error while creating instance : " + e.getMessage());
+            failInitialization("Impossible d'instancier un composant : " + e.getMessage(), e);
+        } catch (IllegalStateException e) {
+            failInitialization(e.getMessage(), e);
         } catch (Exception e) {
-            System.err.println("Error : " + e.getMessage());
+            Throwable cause = rootCause(e);
+            String message = cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
+            failInitialization(message, cause);
         }
     }
 
@@ -184,6 +233,86 @@ public class ApplicationContext {
         return beans.get(beanName);
     }
 
+    public boolean isReady() {
+        return initializationError == null
+                && connection != null
+                && beansByClass.containsKey(LoginController.class);
+    }
+
+    public String getInitializationError() {
+        return initializationError;
+    }
+
+    private static String requiredProperty(Properties properties, String key) {
+        String value = properties.getProperty(key);
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Propriété obligatoire absente ou vide dans application.properties : " + key);
+        }
+        return value.trim();
+    }
+
+    private void failInitialization(String message, Throwable error) {
+        initializationError = message;
+        ConsoleLogger.error("Échec du démarrage de DentalSoft : " + message, error);
+        closeConnection();
+        beansByClass.clear();
+        beans.clear();
+    }
+
+    private static Throwable rootCause(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause;
+    }
+
+    /**
+     * Recherche la configuration externe (-Ddentalsoft.config, répertoire courant,
+     * répertoire du JAR), puis retombe sur le classpath embarqué.
+     */
+    private static InputStream openConfiguration() throws IOException {
+        String configuredPath = System.getProperty(CONFIG_PROPERTY);
+        if (configuredPath != null && !configuredPath.isBlank()) {
+            Path path = Path.of(configuredPath).toAbsolutePath().normalize();
+            if (!Files.isRegularFile(path)) {
+                throw new IOException("Le fichier indiqué par -D" + CONFIG_PROPERTY + " est introuvable : " + path);
+            }
+            return Files.newInputStream(path);
+        }
+
+        Path workingDirectoryFile = Path.of(CONFIG_FILE).toAbsolutePath().normalize();
+        if (Files.isRegularFile(workingDirectoryFile)) {
+            return Files.newInputStream(workingDirectoryFile);
+        }
+
+        try {
+            Path applicationLocation = Path.of(ApplicationContext.class
+                    .getProtectionDomain().getCodeSource().getLocation().toURI());
+            Path applicationDirectory = Files.isDirectory(applicationLocation)
+                    ? applicationLocation
+                    : applicationLocation.getParent();
+            if (applicationDirectory != null) {
+                Path jarDirectoryFile = applicationDirectory.resolve(CONFIG_FILE).normalize();
+                if (Files.isRegularFile(jarDirectoryFile)) {
+                    return Files.newInputStream(jarDirectoryFile);
+                }
+            }
+        } catch (Exception ignored) {
+            // Poursuite de la recherche sur le classpath.
+        }
+
+        InputStream classpathStream = Thread.currentThread()
+                .getContextClassLoader()
+                .getResourceAsStream(CONFIG_FILE);
+        if (classpathStream != null) {
+            return classpathStream;
+        }
+
+        throw new IOException("Fichier " + CONFIG_FILE + " introuvable (externe ou classpath).");
+    }
+
     private void closeConnection() {
         if (connection == null) {
             return;
@@ -193,7 +322,7 @@ public class ApplicationContext {
                 connection.close();
             }
         } catch (SQLException e) {
-            System.err.println("Error while closing JDBC connection : " + e.getMessage());
+            ConsoleLogger.error("Error while closing JDBC connection", e);
         }
     }
 }

@@ -9,9 +9,11 @@ import ma.dentalSoft.domain.Patient;
 import ma.dentalSoft.repository.oracleImpl.PatientRepoImpl;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.impl.PatientServiceImpl;
+import ma.dentalSoft.service.security.api.AuthService;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
 import ma.dentalSoft.ui.controllers.FactureController;
+import ma.dentalSoft.ui.controllers.LoginController;
 import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.UserController;
 import org.junit.jupiter.api.Test;
@@ -38,5 +40,7 @@ class AppTest {
         assertNotNull(ctx.getBean(ActeController.class));
         assertNotNull(ctx.getBean(ConsultationController.class));
         assertNotNull(ctx.getBean(MedicamentService.class));
+        assertNotNull(ctx.getBean(AuthService.class));
+        assertNotNull(ctx.getBean(LoginController.class));
     }
 }
