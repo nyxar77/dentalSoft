@@ -150,6 +150,11 @@ public final class Theme {
         }
         currentMode = mode;
         PREFERENCES.put(THEME_PREF_KEY, mode.name());
+        try {
+            PREFERENCES.flush();
+        } catch (Exception ignored) {
+            // Best-effort persistence
+        }
         install();
     }
 

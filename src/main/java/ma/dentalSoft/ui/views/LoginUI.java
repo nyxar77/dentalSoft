@@ -64,19 +64,22 @@ public class LoginUI extends JFrame {
         setLocationRelativeTo(null);
         setResizable(false);
 
-        rebuildContent(null, null);
+        rebuildContent(null, null, null);
         restoreRememberedCredentials();
         installKeyBindings();
         setVisible(false);
     }
 
-    private void rebuildContent(String preserveLogin, char[] preservePassword) {
+    private void rebuildContent(String preserveLogin, char[] preservePassword, Boolean preserveRemember) {
         setContentPane(buildRoot());
         if (preserveLogin != null) {
             loginField.setText(preserveLogin);
         }
         if (preservePassword != null) {
             passwordField.setText(new String(preservePassword));
+        }
+        if (preserveRemember != null) {
+            rememberMe.setSelected(preserveRemember);
         }
         getRootPane().setDefaultButton(loginButton);
         revalidate();
@@ -86,8 +89,9 @@ public class LoginUI extends JFrame {
     private void toggleTheme() {
         String currentLogin = loginField.getText();
         char[] currentPass = passwordField.getPassword();
+        boolean currentRemember = rememberMe.isSelected();
         Theme.toggleMode();
-        rebuildContent(currentLogin, currentPass);
+        rebuildContent(currentLogin, currentPass, currentRemember);
     }
 
     private void loginAction(ActionEvent event) {
@@ -136,6 +140,11 @@ public class LoginUI extends JFrame {
         } else {
             PREFERENCES.remove(LAST_LOGIN_KEY);
             PREFERENCES.putBoolean(REMEMBER_ME_KEY, false);
+        }
+        try {
+            PREFERENCES.flush();
+        } catch (Exception ignored) {
+            // Best-effort persistence on read-only environments
         }
     }
 
