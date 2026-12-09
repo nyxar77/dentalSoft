@@ -16,6 +16,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
+import javax.swing.BorderFactory;
 import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -31,18 +32,18 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import ma.dentalSoft.ui.palette.Theme;
 
-/** Boîtes de dialogue modales stylisées (info, succès, avertissement, erreur, confirmation). */
+/** Boîtes de dialogue modales stylisées compatibles mode Clair et Sombre. */
 public final class Alert {
 
     private Alert() {}
 
-    private static final Color INFO_BG = new Color(52, 152, 219);
-    private static final Color SUCCESS_BG = new Color(17, 69, 119);
-    private static final Color WARNING_BG = new Color(241, 196, 15);
-    private static final Color ERROR_BG = new Color(231, 76, 60);
+    private static final Color INFO_BG = new Color(14, 116, 144);
+    private static final Color SUCCESS_BG = new Color(13, 148, 136);
+    private static final Color WARNING_BG = new Color(217, 119, 6);
+    private static final Color ERROR_BG = new Color(220, 38, 38);
 
-    private static final int MSG_WIDTH = 480;
-    private static final int MSG_HEIGHT = 180;
+    private static final int DIALOG_WIDTH = 440;
+    private static final int MSG_HEIGHT = 120;
 
     public static void info(Component parent, String message) {
         show(parent, "Information", message, INFO_BG, false);
@@ -76,16 +77,19 @@ public final class Alert {
 
         JDialog dialog = new JDialog(owner, Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);
-        dialog.setLayout(new BorderLayout());
-        dialog.setBackground(Theme.SURFACE);
+        dialog.setResizable(false);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Theme.surface());
+        root.setBorder(BorderFactory.createLineBorder(Theme.border(), 1));
 
         JPanel header = new JPanel(new BorderLayout(10, 0));
         header.setBackground(headerColor);
-        header.setBorder(new EmptyBorder(10, 12, 10, 12));
+        header.setBorder(new EmptyBorder(12, 16, 12, 12));
 
-        JLabel lblIcon = new JLabel(Theme.symbol(symbolFor(title), 24, Color.WHITE));
+        JLabel lblIcon = new JLabel(Theme.symbol(symbolFor(title), 20, Color.WHITE));
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(Theme.font(Font.BOLD, 16));
+        lblTitle.setFont(Theme.font(Font.BOLD, 15));
         lblTitle.setForeground(Color.WHITE);
 
         JButton btClose = createHeaderCloseButton();
@@ -94,7 +98,6 @@ public final class Alert {
         header.add(lblIcon, BorderLayout.WEST);
         header.add(lblTitle, BorderLayout.CENTER);
         header.add(btClose, BorderLayout.EAST);
-
         makeDraggable(dialog, header);
 
         JTextArea area = new JTextArea(message);
@@ -103,60 +106,52 @@ public final class Alert {
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setOpaque(false);
-        area.setForeground(Theme.TEXT);
-        area.setBorder(new EmptyBorder(12, 12, 12, 12));
+        area.setForeground(Theme.text());
+        area.setBorder(new EmptyBorder(8, 8, 8, 8));
 
         JScrollPane sp = new JScrollPane(area);
-        sp.setBorder(new EmptyBorder(0, 0, 0, 0));
+        sp.setBorder(BorderFactory.createEmptyBorder());
         sp.setOpaque(false);
         sp.getViewport().setOpaque(false);
-        sp.setPreferredSize(new Dimension(MSG_WIDTH, MSG_HEIGHT));
+        sp.setPreferredSize(new Dimension(DIALOG_WIDTH - 32, MSG_HEIGHT));
         sp.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
         JPanel body = new JPanel(new BorderLayout());
-        body.setBackground(Theme.SURFACE);
-        body.setBorder(new EmptyBorder(12, 12, 12, 12));
+        body.setBackground(Theme.surface());
+        body.setBorder(new EmptyBorder(12, 16, 8, 16));
         body.add(sp, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        footer.setBackground(Theme.SURFACE);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        footer.setBackground(Theme.surfaceAlt());
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.border()));
 
-        JButton btnOk = createButton(confirm ? "Oui" : "OK");
+        JButton btnNo = null;
+        if (confirm) {
+            btnNo = Theme.actionButton("Non", Theme.Symbol.CANCEL_ACTION, false);
+            btnNo.addActionListener(e -> dialog.dispose());
+            footer.add(btnNo);
+        }
+
+        JButton btnOk = Theme.actionButton(confirm ? "Oui" : "OK", Theme.Symbol.SAVE, true);
         btnOk.addActionListener(e -> {
             result[0] = true;
             dialog.dispose();
         });
         footer.add(btnOk);
 
-        JButton btnNo = null;
-        if (confirm) {
-            btnNo = createButton("Non");
-            btnNo.addActionListener(e -> dialog.dispose());
-            footer.add(btnNo);
-        }
-
         installDialogKeyBindings(dialog, btnOk, btnNo);
 
-        dialog.add(header, BorderLayout.NORTH);
-        dialog.add(body, BorderLayout.CENTER);
-        dialog.add(footer, BorderLayout.SOUTH);
+        root.add(header, BorderLayout.NORTH);
+        root.add(body, BorderLayout.CENTER);
+        root.add(footer, BorderLayout.SOUTH);
 
+        dialog.setContentPane(root);
         dialog.pack();
+        dialog.setSize(new Dimension(DIALOG_WIDTH, dialog.getPreferredSize().height));
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
 
         return result[0];
-    }
-
-    private static JButton createButton(String text) {
-        JButton btn = Theme.actionButton(
-                text,
-                "Non".equals(text) ? Theme.Symbol.CANCEL_ACTION : Theme.Symbol.SAVE,
-                !"Non".equals(text));
-        btn.setFont(Theme.font(Font.PLAIN, 14));
-        btn.setFocusPainted(false);
-        btn.setPreferredSize(new Dimension(110, 34));
-        return btn;
     }
 
     private static Theme.Symbol symbolFor(String title) {
