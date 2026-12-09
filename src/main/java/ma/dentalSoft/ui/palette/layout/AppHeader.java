@@ -1,6 +1,7 @@
 package ma.dentalSoft.ui.palette.layout;
 
 import java.awt.BorderLayout;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -15,39 +16,48 @@ import javax.swing.JPopupMenu;
 import ma.dentalSoft.dto.security.UserPrincipal;
 import ma.dentalSoft.ui.palette.Theme;
 
-/** En-tête commun affichant l'identité visuelle DentalSoft et la session active. */
+/** En-tête commun affichant l'identité DentalSoft, le sélecteur de thème et la session active. */
 public final class AppHeader extends JPanel {
 
     public AppHeader(UserPrincipal principal, Consumer<String> menuAction) {
         super(new BorderLayout());
-        setBackground(Theme.SURFACE);
+        setBackground(Theme.surface());
         setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.border()),
                 BorderFactory.createEmptyBorder(10, Theme.SPACE_MD, 10, Theme.SPACE_LG)));
 
         var brand = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.SPACE_SM, 0));
         brand.setOpaque(false);
-        var logo = new JLabel(Theme.logo(48));
+        var logo = new JLabel(Theme.logo(42));
         var names = new JPanel(new GridLayout(0, 1));
         names.setOpaque(false);
         var title = new JLabel("DentalSoft");
-        title.setFont(Theme.font(Font.BOLD, 23));
-        title.setForeground(Theme.PRIMARY);
-        var subtitle = new JLabel("Cabinet dentaire • Espace de gestion");
+        title.setFont(Theme.font(Font.BOLD, 21));
+        title.setForeground(Theme.primary());
+        var subtitle = new JLabel("Cabinet dentaire • Gestion intégrée");
         subtitle.setFont(Theme.font(Font.PLAIN, 12));
-        subtitle.setForeground(Theme.TEXT_MUTED);
+        subtitle.setForeground(Theme.textMuted());
         names.add(title);
         names.add(subtitle);
         brand.add(logo);
         brand.add(names);
 
-        var user = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_SM, 0));
-        user.setOpaque(false);
+        var rightBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_MD, 0));
+        rightBar.setOpaque(false);
+
+        if (menuAction != null) {
+            String themeLabel = Theme.isDark() ? "Mode Clair" : "Mode Sombre";
+            var themeBtn = Theme.actionButton(themeLabel, Theme.Symbol.LOGO, false);
+            themeBtn.setToolTipText("Basculer entre le thème clair et le thème sombre");
+            themeBtn.addActionListener(e -> menuAction.accept("TOGGLE_THEME"));
+            rightBar.add(themeBtn);
+        }
+
         var identity = new JPanel(new GridLayout(0, 1));
         identity.setOpaque(false);
         var fullName = new JLabel(principal.nom(), JLabel.RIGHT);
-        fullName.setFont(Theme.font(Font.BOLD, 15));
-        fullName.setForeground(Theme.TEXT);
+        fullName.setFont(Theme.font(Font.BOLD, 14));
+        fullName.setForeground(Theme.text());
 
         var details = new ArrayList<String>();
         details.add(roleLabel(principal));
@@ -56,32 +66,46 @@ public final class AppHeader extends JPanel {
         }
         var roleLabel = new JLabel(String.join(" • ", details), JLabel.RIGHT);
         roleLabel.setFont(Theme.font(Font.PLAIN, 12));
-        roleLabel.setForeground(Theme.TEXT_MUTED);
+        roleLabel.setForeground(Theme.textMuted());
         identity.add(fullName);
         identity.add(roleLabel);
 
-        var avatar = new JButton(Theme.avatar(principal.role(), 52));
+        var avatar = new JButton(Theme.avatar(principal.role(), 46));
         avatar.setToolTipText("Ouvrir le menu du compte");
         avatar.setBorder(BorderFactory.createEmptyBorder());
         avatar.setContentAreaFilled(false);
         avatar.setFocusPainted(false);
-        user.add(identity);
-        user.add(avatar);
+        avatar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        rightBar.add(identity);
+        rightBar.add(avatar);
 
         if (menuAction != null) {
             var popup = accountMenu(menuAction);
-            avatar.addActionListener(event -> popup.show(avatar, 0, avatar.getHeight()));
+            avatar.addActionListener(event -> popup.show(avatar, avatar.getWidth() - popup.getPreferredSize().width, avatar.getHeight() + 6));
         }
 
         add(brand, BorderLayout.WEST);
-        add(user, BorderLayout.EAST);
+        add(rightBar, BorderLayout.EAST);
     }
 
     private static JPopupMenu accountMenu(Consumer<String> action) {
         var popup = new JPopupMenu();
-        popup.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        popup.setBackground(Theme.SURFACE);
-        addMenuItem(popup, "Déconnexion", Theme.Symbol.LOGOUT, "LOGOUT", action);
+        popup.setOpaque(true);
+        popup.setBackground(Theme.surface());
+        popup.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.border(), 1),
+                BorderFactory.createEmptyBorder(4, 4, 4, 4)));
+
+        addMenuItem(
+                popup,
+                Theme.isDark() ? "Passer en Mode Clair" : "Passer en Mode Sombre",
+                Theme.Symbol.LOGO,
+                "TOGGLE_THEME",
+                Theme.text(),
+                action);
+        popup.addSeparator();
+        addMenuItem(popup, "Déconnexion", Theme.Symbol.LOGOUT, "LOGOUT", Theme.ERROR, action);
         return popup;
     }
 
@@ -90,13 +114,15 @@ public final class AppHeader extends JPanel {
             String text,
             Theme.Symbol symbol,
             String command,
+            java.awt.Color fg,
             Consumer<String> action) {
-        var item = new JMenuItem(text, Theme.symbol(symbol, 18, Theme.PRIMARY));
-        item.setFont(Theme.font(Font.BOLD, 14));
-        item.setForeground(Theme.TEXT);
-        item.setBackground(Theme.SURFACE);
-        item.setIconTextGap(Theme.SPACE_SM);
-        item.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 28));
+        var item = new JMenuItem(text, Theme.symbol(symbol, 17, fg));
+        item.setOpaque(true);
+        item.setFont(Theme.font(Font.BOLD, 13));
+        item.setForeground(fg);
+        item.setBackground(Theme.surface());
+        item.setIconTextGap(10);
+        item.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 20));
         item.addActionListener(event -> action.accept(command));
         popup.add(item);
     }

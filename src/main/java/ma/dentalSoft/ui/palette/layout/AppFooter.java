@@ -20,10 +20,10 @@ public final class AppFooter extends JPanel {
 
     public AppFooter() {
         super(new BorderLayout());
-        setBackground(Theme.SURFACE);
+        setBackground(Theme.surface());
         setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER),
-                BorderFactory.createEmptyBorder(7, Theme.SPACE_MD, 7, Theme.SPACE_MD)));
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.border()),
+                BorderFactory.createEmptyBorder(8, Theme.SPACE_MD, 8, Theme.SPACE_MD)));
 
         var status = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.SPACE_SM, 0));
         status.setOpaque(false);
@@ -31,18 +31,19 @@ public final class AppFooter extends JPanel {
                 "Base de données opérationnelle",
                 Theme.symbol(Theme.Symbol.DATABASE, 13, Theme.SUCCESS),
                 JLabel.LEFT);
-        connected.setForeground(Theme.TEXT_MUTED);
+        connected.setForeground(Theme.textMuted());
         connected.setFont(Theme.font(Font.PLAIN, 12));
         status.add(connected);
-        var version = new JLabel("•  DentalSoft 1.0  •  Environnement sécurisé");
+
+        var version = new JLabel("•  DentalSoft 1.0  •  Thème " + (Theme.isDark() ? "Sombre" : "Clair"));
         version.setFont(Theme.font(Font.PLAIN, 12));
-        version.setForeground(Theme.TEXT_MUTED);
+        version.setForeground(Theme.textMuted());
         status.add(version);
         add(status, BorderLayout.WEST);
 
-        clock.setIcon(Theme.symbol(Theme.Symbol.CLOCK, 14, Theme.PRIMARY));
+        clock.setIcon(Theme.symbol(Theme.Symbol.CLOCK, 14, Theme.primary()));
         clock.setFont(Theme.font(Font.PLAIN, 12));
-        clock.setForeground(Theme.TEXT_MUTED);
+        clock.setForeground(Theme.textMuted());
         add(clock, BorderLayout.EAST);
 
         updateClock();

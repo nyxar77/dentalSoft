@@ -15,16 +15,16 @@ public final class PasswordInputPanel extends JPanel {
     public PasswordInputPanel(String hint) {
         setLayout(null);
         setOpaque(false);
-        setPreferredSize(new Dimension(360, Theme.FIELD_HEIGHT));
-        setMinimumSize(new Dimension(240, Theme.FIELD_HEIGHT));
+        setPreferredSize(new Dimension(340, Theme.FIELD_HEIGHT));
+        setMinimumSize(new Dimension(220, Theme.FIELD_HEIGHT));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.FIELD_HEIGHT));
 
         field = new CustomPasswordField(hint);
         Theme.style(field);
-        field.setBorder(BorderFactory.createEmptyBorder(5, 16, 5, 58));
+        field.setBorder(BorderFactory.createEmptyBorder(5, 14, 5, 50));
         field.setHorizontalAlignment(CustomPasswordField.LEFT);
 
-        var visible = new JToggleButton(Theme.symbol(Theme.Symbol.DETAILS, 17, Theme.TEXT_MUTED));
+        var visible = new JToggleButton(Theme.symbol(Theme.Symbol.DETAILS, 17, Theme.textMuted()));
         visible.setToolTipText("Afficher ou masquer le mot de passe");
         visible.setOpaque(false);
         visible.setContentAreaFilled(false);
@@ -49,9 +49,9 @@ public final class PasswordInputPanel extends JPanel {
         int height = getHeight();
         field.setBounds(0, 0, width, height);
         var eye = getComponent(0);
-        int buttonSize = 42;
+        int buttonSize = 38;
         eye.setBounds(
-                Math.max(0, width - buttonSize - 8),
+                Math.max(0, width - buttonSize - 6),
                 Math.max(0, (height - buttonSize) / 2),
                 buttonSize,
                 buttonSize);

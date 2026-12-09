@@ -1,8 +1,9 @@
 package ma.dentalSoft.ui.palette;
 
+import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLightLaf;
 import java.awt.AlphaComposite;
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.prefs.Preferences;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
@@ -23,41 +25,69 @@ import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 import ma.dentalSoft.domain.Role;
+import ma.dentalSoft.ui.palette.components.ModernButton;
 import ma.dentalSoft.ui.palette.fields.CustomPasswordField;
 import ma.dentalSoft.ui.palette.fields.CustomTextField;
 import ma.dentalSoft.ui.palette.icons.ToothLogoIcon;
 import ma.dentalSoft.ui.palette.utils.ImageTools;
 
-/** Design system commun à toutes les vues Swing de DentalSoft. */
+/** Design system moderne Light / Dark commun à toutes les vues Swing de DentalSoft. */
 public final class Theme {
 
-    private static final String OPTIMA = "Optima";
-    private static final String FALLBACK_FONT = Font.SANS_SERIF;
-    private static volatile String preferredFontFamily = OPTIMA;
+    public enum Mode {
+        LIGHT,
+        DARK
+    }
 
-    public static final Color PRIMARY = new Color(11, 47, 89);
-    public static final Color PRIMARY_HOVER = new Color(17, 69, 119);
-    public static final Color ACCENT = new Color(0, 172, 169);
-    public static final Color ACCENT_SOFT = new Color(221, 247, 246);
-    public static final Color BACKGROUND = new Color(241, 247, 250);
-    public static final Color SURFACE = Color.WHITE;
-    public static final Color TEXT = new Color(24, 44, 62);
-    public static final Color TEXT_MUTED = new Color(102, 119, 132);
-    public static final Color FIELD_BACKGROUND = new Color(247, 250, 252);
-    public static final Color BORDER = new Color(200, 218, 228);
-    public static final Color ERROR = new Color(207, 75, 82);
-    public static final Color SUCCESS = new Color(32, 145, 102);
-    public static final Color WARNING = new Color(222, 151, 47);
-    public static final Color SIDEBAR = new Color(8, 36, 69);
-    public static final Color SIDEBAR_HOVER = new Color(18, 65, 105);
-    public static final Color SIDEBAR_TEXT = Color.WHITE;
-    public static final Color SIDEBAR_TEXT_MUTED = new Color(174, 202, 224);
+    private static final String THEME_PREF_KEY = "dentalsoft.themeMode";
+    private static final Preferences PREFERENCES = Preferences.userNodeForPackage(Theme.class);
+    private static volatile Mode currentMode = loadSavedMode();
+    private static volatile String preferredFontFamily = "Inter";
+
+    // Light palette
+    private static final Color L_PRIMARY = new Color(15, 76, 129);
+    private static final Color L_PRIMARY_HOVER = new Color(22, 96, 163);
+    private static final Color L_ACCENT = new Color(13, 148, 136);
+    private static final Color L_ACCENT_SOFT = new Color(224, 247, 244);
+    private static final Color L_BG = new Color(243, 246, 250);
+    private static final Color L_SURFACE = Color.WHITE;
+    private static final Color L_SURFACE_ALT = new Color(248, 250, 252);
+    private static final Color L_TEXT = new Color(15, 23, 42);
+    private static final Color L_TEXT_MUTED = new Color(100, 116, 139);
+    private static final Color L_FIELD_BG = new Color(248, 250, 252);
+    private static final Color L_BORDER = new Color(226, 232, 240);
+    private static final Color L_SIDEBAR = new Color(11, 37, 69);
+    private static final Color L_SIDEBAR_HOVER = new Color(22, 58, 99);
+    private static final Color L_SIDEBAR_TEXT = Color.WHITE;
+    private static final Color L_SIDEBAR_MUTED = new Color(165, 196, 224);
+
+    // Dark palette
+    private static final Color D_PRIMARY = new Color(56, 189, 248);
+    private static final Color D_PRIMARY_HOVER = new Color(14, 165, 233);
+    private static final Color D_ACCENT = new Color(45, 212, 191);
+    private static final Color D_ACCENT_SOFT = new Color(19, 58, 62);
+    private static final Color D_BG = new Color(11, 17, 32);
+    private static final Color D_SURFACE = new Color(19, 28, 49);
+    private static final Color D_SURFACE_ALT = new Color(27, 38, 63);
+    private static final Color D_TEXT = new Color(241, 245, 249);
+    private static final Color D_TEXT_MUTED = new Color(148, 163, 184);
+    private static final Color D_FIELD_BG = new Color(15, 23, 42);
+    private static final Color D_BORDER = new Color(42, 57, 84);
+    private static final Color D_SIDEBAR = new Color(7, 12, 24);
+    private static final Color D_SIDEBAR_HOVER = new Color(21, 34, 56);
+    private static final Color D_SIDEBAR_TEXT = new Color(248, 250, 252);
+    private static final Color D_SIDEBAR_MUTED = new Color(148, 163, 184);
+
+    // Semantic colors
+    public static final Color ERROR = new Color(220, 38, 38);
+    public static final Color SUCCESS = new Color(16, 185, 129);
+    public static final Color WARNING = new Color(245, 158, 11);
 
     public static final int SPACE_XS = 6;
     public static final int SPACE_SM = 12;
     public static final int SPACE_MD = 20;
-    public static final int SPACE_LG = 32;
-    public static final int FIELD_HEIGHT = 54;
+    public static final int SPACE_LG = 28;
+    public static final int FIELD_HEIGHT = 46;
 
     private static final String LUCIDE_ICON_ROOT = "/assets/icons/lucide/";
     private static final String AUTH_IMAGE_ROOT = "/assets/images/auth";
@@ -106,25 +136,94 @@ public final class Theme {
 
     private Theme() {}
 
+    public static Mode getMode() {
+        return currentMode;
+    }
+
+    public static boolean isDark() {
+        return currentMode == Mode.DARK;
+    }
+
+    public static void setMode(Mode mode) {
+        if (mode == null) {
+            return;
+        }
+        currentMode = mode;
+        PREFERENCES.put(THEME_PREF_KEY, mode.name());
+        install();
+    }
+
+    public static Mode toggleMode() {
+        Mode next = isDark() ? Mode.LIGHT : Mode.DARK;
+        setMode(next);
+        return next;
+    }
+
+    private static Mode loadSavedMode() {
+        String saved = PREFERENCES.get(THEME_PREF_KEY, Mode.LIGHT.name());
+        return Mode.DARK.name().equalsIgnoreCase(saved) ? Mode.DARK : Mode.LIGHT;
+    }
+
+    public static Color primary() { return isDark() ? D_PRIMARY : L_PRIMARY; }
+    public static Color primaryHover() { return isDark() ? D_PRIMARY_HOVER : L_PRIMARY_HOVER; }
+    public static Color primaryText() { return isDark() ? new Color(7, 12, 24) : Color.WHITE; }
+    public static Color accent() { return isDark() ? D_ACCENT : L_ACCENT; }
+    public static Color accentSoft() { return isDark() ? D_ACCENT_SOFT : L_ACCENT_SOFT; }
+    public static Color background() { return isDark() ? D_BG : L_BG; }
+    public static Color surface() { return isDark() ? D_SURFACE : L_SURFACE; }
+    public static Color surfaceAlt() { return isDark() ? D_SURFACE_ALT : L_SURFACE_ALT; }
+    public static Color text() { return isDark() ? D_TEXT : L_TEXT; }
+    public static Color textMuted() { return isDark() ? D_TEXT_MUTED : L_TEXT_MUTED; }
+    public static Color fieldBackground() { return isDark() ? D_FIELD_BG : L_FIELD_BG; }
+    public static Color border() { return isDark() ? D_BORDER : L_BORDER; }
+    public static Color sidebar() { return isDark() ? D_SIDEBAR : L_SIDEBAR; }
+    public static Color sidebarHover() { return isDark() ? D_SIDEBAR_HOVER : L_SIDEBAR_HOVER; }
+    public static Color sidebarText() { return isDark() ? D_SIDEBAR_TEXT : L_SIDEBAR_TEXT; }
+    public static Color sidebarTextMuted() { return isDark() ? D_SIDEBAR_MUTED : L_SIDEBAR_MUTED; }
+
     public static void install() {
-        UIManager.put("Label.font", font(Font.PLAIN, 15));
-        UIManager.put("Button.font", font(Font.BOLD, 15));
-        UIManager.put("TextField.font", font(Font.PLAIN, 16));
-        UIManager.put("PasswordField.font", font(Font.PLAIN, 16));
-        UIManager.put("ToolTip.font", font(Font.PLAIN, 13));
-        UIManager.put("Panel.background", SURFACE);
-        UIManager.put("Label.foreground", TEXT);
-        UIManager.put("Table.background", SURFACE);
-        UIManager.put("Table.foreground", TEXT);
-        UIManager.put("TableHeader.background", ACCENT_SOFT);
-        UIManager.put("TableHeader.foreground", TEXT);
-        UIManager.put("TabbedPane.background", SURFACE);
-        UIManager.put("TabbedPane.foreground", TEXT);
-        UIManager.put("TextField.background", FIELD_BACKGROUND);
-        UIManager.put("TextField.foreground", TEXT);
-        UIManager.put("ComboBox.background", FIELD_BACKGROUND);
-        UIManager.put("ComboBox.foreground", TEXT);
-        UIManager.put("ScrollPane.background", BACKGROUND);
+        try {
+            if (isDark()) {
+                FlatDarkLaf.setup();
+            } else {
+                FlatLightLaf.setup();
+            }
+        } catch (Exception ignored) {
+            // Fallback to default LAF if headless/unavailable
+        }
+
+        UIManager.put("Component.arc", 12);
+        UIManager.put("Button.arc", 12);
+        UIManager.put("TextComponent.arc", 12);
+        UIManager.put("ScrollBar.thumbArc", 999);
+        UIManager.put("ScrollBar.width", 10);
+        UIManager.put("Component.focusWidth", 1);
+        UIManager.put("Component.focusColor", accent());
+
+        UIManager.put("defaultFont", font(Font.PLAIN, 14));
+        UIManager.put("Label.font", font(Font.PLAIN, 14));
+        UIManager.put("Button.font", font(Font.BOLD, 14));
+        UIManager.put("TextField.font", font(Font.PLAIN, 14));
+        UIManager.put("PasswordField.font", font(Font.PLAIN, 14));
+        UIManager.put("ToolTip.font", font(Font.PLAIN, 12));
+        UIManager.put("Panel.background", surface());
+        UIManager.put("Label.foreground", text());
+        UIManager.put("Table.background", surface());
+        UIManager.put("Table.foreground", text());
+        UIManager.put("Table.selectionBackground", accentSoft());
+        UIManager.put("Table.selectionForeground", text());
+        UIManager.put("Table.gridColor", border());
+        UIManager.put("TableHeader.background", surfaceAlt());
+        UIManager.put("TableHeader.foreground", textMuted());
+        UIManager.put("PopupMenu.background", surface());
+        UIManager.put("PopupMenu.foreground", text());
+        UIManager.put("PopupMenu.border", BorderFactory.createLineBorder(border()));
+        UIManager.put("MenuItem.background", surface());
+        UIManager.put("MenuItem.foreground", text());
+        UIManager.put("MenuItem.selectionBackground", accentSoft());
+        UIManager.put("MenuItem.selectionForeground", text());
+        UIManager.put("ScrollPane.background", surface());
+        UIManager.put("Viewport.background", surface());
     }
 
     public static Font font(int style, float size) {
@@ -132,7 +231,7 @@ public final class Theme {
     }
 
     public static void setPreferredFontFamily(String family) {
-        preferredFontFamily = (family == null || family.isBlank()) ? OPTIMA : family.trim();
+        preferredFontFamily = (family == null || family.isBlank()) ? "Inter" : family.trim();
         install();
     }
 
@@ -141,19 +240,19 @@ public final class Theme {
     }
 
     public static Font titleFont() {
-        return font(Font.BOLD, 32);
+        return font(Font.BOLD, 28);
     }
 
     public static Font subtitleFont() {
-        return font(Font.PLAIN, 16);
+        return font(Font.PLAIN, 15);
     }
 
     public static Font fieldFont() {
-        return font(Font.PLAIN, 17);
+        return font(Font.PLAIN, 15);
     }
 
     public static Font errorFont() {
-        return font(Font.BOLD, 13);
+        return font(Font.BOLD, 12);
     }
 
     public static String formatDate(LocalDate date) {
@@ -165,7 +264,7 @@ public final class Theme {
     }
 
     public static ImageIcon icon(Icon icon, int size) {
-        return lucideIcon(icon.symbol, size, PRIMARY);
+        return lucideIcon(icon.symbol, size, primary());
     }
 
     public static ImageIcon loginHero(int width, int height) {
@@ -187,107 +286,111 @@ public final class Theme {
     }
 
     public static JButton actionButton(String text, Symbol symbol, boolean primary) {
-        var button = new JButton(text, symbol(symbol, 20, primary ? SURFACE : PRIMARY));
-        button.setFont(font(Font.BOLD, 14));
-        button.setForeground(primary ? SURFACE : PRIMARY);
-        button.setBackground(primary ? PRIMARY : SURFACE);
-        button.setOpaque(true);
-        button.setContentAreaFilled(true);
-        button.setBorderPainted(true);
-        button.setFocusPainted(false);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setIconTextGap(SPACE_SM);
-        button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(primary ? PRIMARY : BORDER),
-                new EmptyBorder(9, 14, 9, 14)));
+        Color bg = primary ? primary() : surfaceAlt();
+        Color hoverBg = primary ? primaryHover() : accentSoft();
+        Color fg = primary ? primaryText() : text();
+        Color borderColor = primary ? primary() : border();
+        return new ModernButton(text, symbol(symbol, 17, fg), bg, hoverBg, fg, borderColor, 12);
+    }
+
+    public static JButton primaryButton(String text, Icon icon) {
+        var button = new ModernButton(
+                text,
+                lucideIcon(icon.symbol, 18, primaryText()),
+                primary(),
+                primaryHover(),
+                primaryText(),
+                primary(),
+                12);
+        button.setPreferredSize(new Dimension(176, 44));
+        return button;
+    }
+
+    public static JButton secondaryButton(String text, Icon icon) {
+        var button = new ModernButton(
+                text,
+                lucideIcon(icon.symbol, 18, text()),
+                surfaceAlt(),
+                accentSoft(),
+                text(),
+                border(),
+                12);
+        button.setPreferredSize(new Dimension(156, 44));
+        return button;
+    }
+
+    public static JButton chipButton(String text) {
+        var button = new ModernButton(
+                text,
+                null,
+                accentSoft(),
+                accent(),
+                isDark() ? accent() : primary(),
+                border(),
+                20);
+        button.setFont(font(Font.BOLD, 12));
+        button.setBorder(new EmptyBorder(6, 12, 6, 12));
         return button;
     }
 
     public static void style(CustomTextField field) {
         field.setFont(fieldFont());
-        field.setGainFont(fieldFont().deriveFont(Font.BOLD));
-        field.setLostFont(font(Font.ITALIC, 15));
-        field.setGainColor(TEXT);
-        field.setLostColor(TEXT_MUTED);
-        field.setBackgroundColor(FIELD_BACKGROUND);
-        field.setBorderColor(BORDER);
-        field.setArcWeight(18);
+        field.setGainFont(fieldFont());
+        field.setLostFont(font(Font.PLAIN, 14));
+        field.setGainColor(text());
+        field.setLostColor(textMuted());
+        field.setBackgroundColor(fieldBackground());
+        field.setBorderColor(border());
+        field.setCaretColor(text());
+        field.setArcWeight(12);
         configureFieldSize(field);
     }
 
     public static void style(CustomPasswordField field) {
         field.setFont(fieldFont());
-        field.setGainFont(fieldFont().deriveFont(Font.BOLD));
-        field.setLostFont(font(Font.ITALIC, 15));
-        field.setGainColor(TEXT);
-        field.setLostColor(TEXT_MUTED);
-        field.setBackgroundColor(FIELD_BACKGROUND);
-        field.setBorderColor(BORDER);
-        field.setArc(18, 18);
+        field.setGainFont(fieldFont());
+        field.setLostFont(font(Font.PLAIN, 14));
+        field.setGainColor(text());
+        field.setLostColor(textMuted());
+        field.setBackgroundColor(fieldBackground());
+        field.setBorderColor(border());
+        field.setCaretColor(text());
+        field.setArc(12, 12);
         configureFieldSize(field);
     }
 
     public static void showFieldError(CustomTextField field, boolean hasError) {
-        field.setBorderColor(hasError ? ERROR : BORDER);
+        field.setBorderColor(hasError ? ERROR : border());
         field.repaint();
     }
 
     public static void showFieldError(CustomPasswordField field, boolean hasError) {
-        field.setBorderColor(hasError ? ERROR : BORDER);
+        field.setBorderColor(hasError ? ERROR : border());
         field.repaint();
-    }
-
-    public static JButton primaryButton(String text, Icon icon) {
-        var button = baseButton(text, icon, SURFACE);
-        button.setForeground(SURFACE);
-        button.setBackground(PRIMARY);
-        return button;
-    }
-
-    public static JButton secondaryButton(String text, Icon icon) {
-        var button = baseButton(text, icon, PRIMARY);
-        button.setForeground(PRIMARY);
-        button.setBackground(ACCENT_SOFT);
-        button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(10, 18, 10, 18)));
-        return button;
     }
 
     public static Border cardBorder() {
         return BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(SPACE_LG, SPACE_LG, SPACE_LG, SPACE_LG));
-    }
-
-    private static JButton baseButton(String text, Icon icon, Color iconColor) {
-        var button = new JButton(text, lucideIcon(icon.symbol, 24, iconColor));
-        button.setFont(font(Font.BOLD, 16));
-        button.setPreferredSize(new Dimension(176, 48));
-        button.setMinimumSize(new Dimension(150, 48));
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setContentAreaFilled(true);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setIconTextGap(SPACE_SM);
-        button.setBorder(new EmptyBorder(10, 18, 10, 18));
-        return button;
+                BorderFactory.createLineBorder(border()),
+                new EmptyBorder(SPACE_MD, SPACE_MD, SPACE_MD, SPACE_MD));
     }
 
     private static void configureFieldSize(JComponent field) {
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, FIELD_HEIGHT));
-        field.setPreferredSize(new Dimension(360, FIELD_HEIGHT));
+        field.setPreferredSize(new Dimension(340, FIELD_HEIGHT));
     }
 
     private static String resolveFontFamily() {
-        for (var family : GraphicsEnvironment
-                .getLocalGraphicsEnvironment()
-                .getAvailableFontFamilyNames()) {
-            if (preferredFontFamily.equalsIgnoreCase(family)) {
-                return family;
+        String[] candidates = {preferredFontFamily, "Inter", "Segoe UI", "Ubuntu", "Noto Sans", Font.SANS_SERIF};
+        String[] available = GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
+        for (String candidate : candidates) {
+            for (String family : available) {
+                if (candidate.equalsIgnoreCase(family)) {
+                    return family;
+                }
             }
         }
-        return FALLBACK_FONT;
+        return Font.SANS_SERIF;
     }
 
     private static ImageIcon lucideIcon(Symbol symbol, int size, Color color) {
