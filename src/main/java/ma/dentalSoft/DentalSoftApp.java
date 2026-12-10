@@ -11,10 +11,8 @@ public class DentalSoftApp {
 
     public static void main(String[] args) {
 
-        // Initialisation du contexte de l'application
         var ctx = ApplicationContext.getInstance();
 
-        // Récupération du contrôleur RDV
         var rdvController = ctx.getBean(RDVController.class);
 
         if (rdvController == null) {
@@ -24,7 +22,7 @@ public class DentalSoftApp {
             return;
         }
 
-        // Lancement de l'interface graphique
+
         SwingUtilities.invokeLater(() -> {
             InterfaceSecretaire interfaceSecretaire =
                     new InterfaceSecretaire(rdvController);

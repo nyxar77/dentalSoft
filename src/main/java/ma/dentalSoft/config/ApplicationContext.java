@@ -16,18 +16,18 @@ import ma.dentalSoft.repository.api.LigneConsultationRepo;
 
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.RDVService;
+import ma.dentalSoft.service.api.DisponibiliteService;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.ConsultationService;
 
+import ma.dentalSoft.service.impl.DisponibiliteServiceImpl;
+
 import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.RDVController;
+import ma.dentalSoft.ui.controllers.DisponibiliteController;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
 
-/**
- * Conteneur IoC (Factory / Singleton)
- * Instancie les composants par réflexion.
- */
 public class ApplicationContext {
 
     private static final ApplicationContext INSTANCE =
@@ -41,9 +41,7 @@ public class ApplicationContext {
 
     private Connection connection;
 
-    // ==========================================
-    // Constructeur privé
-    // ==========================================
+
 
     private ApplicationContext() {
 
@@ -61,9 +59,7 @@ public class ApplicationContext {
             Properties props = new Properties();
             props.load(configFile);
 
-            // ==========================================
-            // 1. Chargement des classes Patient
-            // ==========================================
+
 
             Class<?> cPatientRepo = Class.forName(
                     props.getProperty("dao.patientDao")
@@ -77,9 +73,7 @@ public class ApplicationContext {
                     props.getProperty("controller.patientController")
             );
 
-            // ==========================================
-            // 2. Chargement des classes RDV
-            // ==========================================
+
 
             Class<?> cRdvRepo = Class.forName(
                     props.getProperty("dao.rdvDao")
@@ -93,9 +87,7 @@ public class ApplicationContext {
                     props.getProperty("controller.rdvController")
             );
 
-            // ==========================================
-            // 3. Chargement des classes Acte
-            // ==========================================
+
 
             Class<?> cActeRepo = Class.forName(
                     props.getProperty("dao.acteDao")
@@ -109,9 +101,7 @@ public class ApplicationContext {
                     props.getProperty("controller.acteController")
             );
 
-            // ==========================================
-            // 4. Chargement des classes Consultation
-            // ==========================================
+
 
             Class<?> cLigneRepo = Class.forName(
                     props.getProperty("dao.ligneConsultationDao")
@@ -129,16 +119,12 @@ public class ApplicationContext {
                     props.getProperty("controller.consultationController")
             );
 
-            // ==========================================
-            // 5. Connexion à la base de données
-            // ==========================================
+
 
             connection =
                     JdbcConnectionFactory.createConnection(props);
 
-            // ==========================================
-            // 6. Initialisation du module Patient
-            // ==========================================
+
 
             PatientRepo patientRepo =
                     instantiateRepo(cPatientRepo, connection);
@@ -153,26 +139,34 @@ public class ApplicationContext {
                             .getDeclaredConstructor(PatientService.class)
                             .newInstance(patientService);
 
-            // ==========================================
-            // 7. Initialisation du module RDV
-            // ==========================================
+
 
             RDVRepository rdvRepo =
                     instantiateRepo(cRdvRepo, connection);
 
+            DisponibiliteService disponibiliteService =
+                    new DisponibiliteServiceImpl(rdvRepo);
+
             RDVService rdvService =
                     (RDVService) cRdvService
-                            .getDeclaredConstructor(RDVRepository.class)
-                            .newInstance(rdvRepo);
+                            .getDeclaredConstructor(
+                                    RDVRepository.class,
+                                    DisponibiliteService.class
+                            )
+                            .newInstance(
+                                    rdvRepo,
+                                    disponibiliteService
+                            );
 
             RDVController rdvController =
                     (RDVController) cRdvCtr
                             .getDeclaredConstructor(RDVService.class)
                             .newInstance(rdvService);
 
-            // ==========================================
-            // 8. Initialisation du module Acte
-            // ==========================================
+            DisponibiliteController disponibiliteController =
+                    new DisponibiliteController(disponibiliteService);
+
+
 
             ActeRepo acteRepo =
                     (ActeRepo) cActeRepo
@@ -189,9 +183,7 @@ public class ApplicationContext {
                             .getDeclaredConstructor(ActeService.class)
                             .newInstance(acteService);
 
-            // ==========================================
-            // 9. Initialisation du module Consultation
-            // ==========================================
+
 
             LigneConsultationRepo ligneRepo =
                     (LigneConsultationRepo) cLigneRepo
@@ -229,9 +221,7 @@ public class ApplicationContext {
                             )
                             .newInstance(consultationService);
 
-            // ==========================================
-            // 10. Enregistrement des beans Patient
-            // ==========================================
+
 
             registerBean(
                     PatientRepo.class,
@@ -251,9 +241,7 @@ public class ApplicationContext {
                     patientController
             );
 
-            // ==========================================
-            // 11. Enregistrement des beans RDV
-            // ==========================================
+
 
             registerBean(
                     RDVRepository.class,
@@ -273,9 +261,21 @@ public class ApplicationContext {
                     rdvController
             );
 
-            // ==========================================
-            // 12. Enregistrement des beans Acte
-            // ==========================================
+
+
+            registerBean(
+                    DisponibiliteService.class,
+                    "disponibiliteService",
+                    disponibiliteService
+            );
+
+            registerBean(
+                    DisponibiliteController.class,
+                    "disponibiliteController",
+                    disponibiliteController
+            );
+
+
 
             registerBean(
                     ActeRepo.class,
@@ -295,9 +295,7 @@ public class ApplicationContext {
                     acteController
             );
 
-            // ==========================================
-            // 13. Enregistrement des beans Consultation
-            // ==========================================
+
 
             registerBean(
                     LigneConsultationRepo.class,
@@ -323,9 +321,7 @@ public class ApplicationContext {
                     consultationController
             );
 
-            // ==========================================
-            // 14. Enregistrement de la connexion
-            // ==========================================
+
 
             registerBean(
                     Connection.class,
@@ -333,9 +329,7 @@ public class ApplicationContext {
                     connection
             );
 
-            // ==========================================
-            // 15. Fermeture automatique de la connexion
-            // ==========================================
+
 
             Runtime.getRuntime().addShutdownHook(
                     new Thread(this::closeConnection)
@@ -357,9 +351,7 @@ public class ApplicationContext {
         }
     }
 
-    // ==========================================
-    // Méthode générique d'enregistrement
-    // ==========================================
+
 
     private <T> void registerBean(
             Class<T> beanClass,
@@ -371,9 +363,7 @@ public class ApplicationContext {
         beans.put(beanName, instance);
     }
 
-    // ==========================================
-    // Initialisation des repositories
-    // ==========================================
+
 
     private static <T> T instantiateRepo(
             Class<?> repoClass,
@@ -385,17 +375,13 @@ public class ApplicationContext {
                 .newInstance(connection);
     }
 
-    // ==========================================
-    // Accès au Singleton ApplicationContext
-    // ==========================================
+
 
     public static ApplicationContext getInstance() {
         return INSTANCE;
     }
 
-    // ==========================================
-    // Récupération des beans par classe
-    // ==========================================
+
 
     public <T> T getBean(Class<T> beanClass) {
 
@@ -404,18 +390,14 @@ public class ApplicationContext {
         );
     }
 
-    // ==========================================
-    // Récupération des beans par nom
-    // ==========================================
+
 
     public Object getBean(String beanName) {
 
         return beans.get(beanName);
     }
 
-    // ==========================================
-    // Fermeture de la connexion JDBC
-    // ==========================================
+
 
     private void closeConnection() {
 

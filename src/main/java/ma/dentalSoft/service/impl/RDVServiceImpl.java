@@ -7,21 +7,41 @@ import java.util.List;
 import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.repository.api.RDVRepository;
+import ma.dentalSoft.service.api.DisponibiliteService;
 import ma.dentalSoft.service.api.RDVService;
 
 public class RDVServiceImpl implements RDVService {
 
     private final RDVRepository rdvRepository;
+    private final DisponibiliteService disponibiliteService;
 
 
     public RDVServiceImpl(RDVRepository rdvRepository) {
+        this(
+                rdvRepository,
+                new DisponibiliteServiceImpl(rdvRepository)
+        );
+    }
+
+
+    public RDVServiceImpl(
+            RDVRepository rdvRepository,
+            DisponibiliteService disponibiliteService
+    ) {
         if (rdvRepository == null) {
             throw new IllegalArgumentException(
                     "Le repository des rendez-vous ne peut pas être null."
             );
         }
 
+        if (disponibiliteService == null) {
+            throw new IllegalArgumentException(
+                    "Le service de disponibilité ne peut pas être null."
+            );
+        }
+
         this.rdvRepository = rdvRepository;
+        this.disponibiliteService = disponibiliteService;
     }
 
     @Override
@@ -44,7 +64,6 @@ public class RDVServiceImpl implements RDVService {
     public RDV creerRendezVous(RDV rdv) {
         validerRendezVous(rdv);
 
-        // Un nouveau rendez-vous est planifié par défaut.
         if (rdv.getStatut() == null) {
             rdv.setStatut(StatutRDV.PLANIFIE);
         } else if (rdv.getStatut() != StatutRDV.PLANIFIE) {
@@ -53,8 +72,23 @@ public class RDVServiceImpl implements RDVService {
             );
         }
 
+        boolean disponible =
+                disponibiliteService.verifierDisponibilite(
+                        rdv.getIdMedecin(),
+                        rdv.getDate(),
+                        rdv.getHeure()
+                );
+
+        if (!disponible) {
+            throw new IllegalStateException(
+                    "Le médecin possède déjà un rendez-vous "
+                            + "à cette date et à cette heure."
+            );
+        }
+
         return rdvRepository.save(rdv);
     }
+
 
     @Override
     public boolean modifierRendezVous(RDV rdv) {
@@ -71,7 +105,6 @@ public class RDVServiceImpl implements RDVService {
             return false;
         }
 
-        // Un rendez-vous annulé ou terminé ne peut plus être modifié.
         if (ancienRdv.getStatut() == StatutRDV.ANNULE
                 || ancienRdv.getStatut() == StatutRDV.TERMINE) {
             throw new IllegalStateException(
@@ -81,11 +114,26 @@ public class RDVServiceImpl implements RDVService {
 
         validerRendezVous(rdv);
 
-        // La modification des informations ne change pas le statut.
+        boolean conflit =
+                rdvRepository.existeAutreRendezVousPourMedecin(
+                        rdv.getIdMedecin(),
+                        rdv.getDate(),
+                        rdv.getHeure(),
+                        rdv.getIdRdv()
+                );
+
+        if (conflit) {
+            throw new IllegalStateException(
+                    "Le médecin possède déjà un autre rendez-vous "
+                            + "à cette date et à cette heure."
+            );
+        }
+
         rdv.setStatut(ancienRdv.getStatut());
 
         return rdvRepository.update(rdv);
     }
+
 
     @Override
     public boolean confirmerRendezVous(Long idRdv) {
@@ -131,11 +179,7 @@ public class RDVServiceImpl implements RDVService {
         );
     }
 
-    /**
-     * Vérifie les informations obligatoires d'un rendez-vous.
-     *
-     * @param rdv rendez-vous à vérifier
-     */
+
     private void validerRendezVous(RDV rdv) {
         if (rdv == null) {
             throw new IllegalArgumentException(

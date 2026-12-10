@@ -5,7 +5,7 @@ import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.repository.api.RDVRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.testng.annotations.Test;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -97,10 +97,55 @@ class RDVServiceImplTest {
         assertFalse(service.confirmerRendezVous(999L));
     }
 
-    /**
-     * Faux repository utilisé uniquement pour les tests.
-     * Il remplace temporairement l'accès à la base de données.
-     */
+    @Test
+    void creerRendezVousSurCreneauOccupeDoitLeverUneException() {
+
+        RDV rendezVousExistant = creerRdvValide();
+        repository.save(rendezVousExistant);
+
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.creerRendezVous(creerRdvValide())
+        );
+
+        assertEquals(1, repository.rendezVous.size());
+    }
+    @Test
+    void modifierRendezVousSansChangerCreneauDoitReussir() {
+
+        RDV rdv = creerRdvValide();
+        RDV enregistre = repository.save(rdv);
+
+        enregistre.setMotif("Consultation de contrôle");
+        boolean resultat = service.modifierRendezVous(enregistre);
+
+        assertTrue(resultat);
+        assertEquals(
+                "Consultation de contrôle",
+                repository.findById(enregistre.getIdRdv()).getMotif()
+        );
+        assertEquals(1, repository.rendezVous.size());
+    }
+    @Test
+    void modifierRendezVousSurCreneauOccupeDoitLeverUneException() {
+
+        RDV premierRdv = creerRdvValide();
+        RDV premierEnregistre = repository.save(premierRdv);
+
+        RDV deuxiemeRdv = creerRdvValide();
+        deuxiemeRdv.setHeure(LocalTime.of(11, 0));
+        RDV deuxiemeEnregistre = repository.save(deuxiemeRdv);
+
+        deuxiemeEnregistre.setHeure(premierEnregistre.getHeure());
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.modifierRendezVous(deuxiemeEnregistre)
+        );
+
+        assertEquals(2, repository.rendezVous.size());
+    }
     private static class FakeRDVRepository implements RDVRepository {
 
         private final List<RDV> rendezVous = new ArrayList<>();
@@ -161,6 +206,30 @@ class RDVServiceImplTest {
 
             rdv.setStatut(nouveauStatut);
             return true;
+        }
+        @Override
+        public boolean existeRendezVousPourMedecin(
+                Long idMedecin, LocalDate date, LocalTime heure
+        ) {
+            return rendezVous.stream().anyMatch(rdv ->
+                    rdv.getIdMedecin().equals(idMedecin)
+                            && rdv.getDate().equals(date)
+                            && rdv.getHeure().equals(heure)
+                            && rdv.getStatut() != StatutRDV.ANNULE
+            );
+        }
+
+        @Override
+        public boolean existeAutreRendezVousPourMedecin(
+                Long idMedecin, LocalDate date, LocalTime heure, Long idRdvExclu
+        ) {
+            return rendezVous.stream().anyMatch(rdv ->
+                    rdv.getIdMedecin().equals(idMedecin)
+                            && rdv.getDate().equals(date)
+                            && rdv.getHeure().equals(heure)
+                            && !rdv.getIdRdv().equals(idRdvExclu)
+                            && rdv.getStatut() != StatutRDV.ANNULE
+            );
         }
     }
 }

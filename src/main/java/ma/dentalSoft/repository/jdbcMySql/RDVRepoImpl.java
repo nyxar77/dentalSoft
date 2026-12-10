@@ -1,3 +1,4 @@
+
 package ma.dentalSoft.repository.jdbcMySql;
 
 import java.sql.Connection;
@@ -6,6 +7,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
@@ -228,9 +231,93 @@ public class RDVRepoImpl implements RDVRepository {
         }
     }
 
-    /**
-     * Convertit une ligne SQL en objet RDV.
-     */
+
+    @Override
+    public boolean existeRendezVousPourMedecin(
+            Long idMedecin,
+            LocalDate date,
+            LocalTime heure) {
+
+        if (idMedecin == null || date == null || heure == null) {
+            return false;
+        }
+
+        String sql = "SELECT COUNT(*) FROM rdv "
+                + "WHERE id_medecin = ? "
+                + "AND date = ? "
+                + "AND heure = ? "
+                + "AND statut <> ?";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection,
+                             sql,
+                             false,
+                             idMedecin,
+                             date,
+                             heure,
+                             StatutRDV.ANNULE.name());
+             ResultSet resultSet = statement.executeQuery()) {
+
+            if (resultSet.next()) {
+                return resultSet.getInt(1) > 0;
+            }
+
+            return false;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la vérification de disponibilité du médecin",
+                    e);
+        }
+    }
+
+
+    @Override
+    public boolean existeAutreRendezVousPourMedecin(
+            Long idMedecin,
+            LocalDate date,
+            LocalTime heure,
+            Long idRdvExclu) {
+
+        if (idMedecin == null || date == null
+                || heure == null || idRdvExclu == null) {
+            return false;
+        }
+
+        String sql = "SELECT COUNT(*) FROM rdv "
+                + "WHERE id_medecin = ? "
+                + "AND date = ? "
+                + "AND heure = ? "
+                + "AND statut <> ? "
+                + "AND id_rdv <> ?";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection,
+                             sql,
+                             false,
+                             idMedecin,
+                             date,
+                             heure,
+                             StatutRDV.ANNULE.name(),
+                             idRdvExclu);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            if (resultSet.next()) {
+                return resultSet.getInt(1) > 0;
+            }
+
+            return false;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la vérification des autres rendez-vous",
+                    e);
+        }
+    }
+
+
     private RDV mapResultSet(ResultSet resultSet) throws SQLException {
         RDV rdv = new RDV();
 
