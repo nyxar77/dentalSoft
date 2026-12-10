@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @Builder
 public class Prescription {
 
-    private Integer id;
+    private Long id;
     private String posologie;
-    private Integer idOrdonnance;
+    private Long idOrdonnance;
     private Integer idMedicament;
 }

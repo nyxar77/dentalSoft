@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class Ordonnance {
 
-    private Integer id;
+    private Long id;
     private LocalDate date;
-    private Integer idConsultation;
+    private Long idConsultation;
 }
