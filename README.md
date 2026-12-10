@@ -4,45 +4,82 @@
 
 <h1 align="center">DentalSoft</h1>
 
-<p align="center">A Java application for managing a dental practice.</p>
+<p align="center">A Java 25 desktop application for managing a dental practice.</p>
 
-DentalSoft is a student project in its early stages. The current code is the Maven starter application.
+---
 
-## Getting started
+## 1. Quick Start — Database (Docker / Podman)
 
-Install Java 25 and Maven, or enter the optional Nix development shell:
+Everyone on the team can spin up a pre-configured **MySQL 8.4** container with `schema.sql` and demo seed data in a single command (no `.env` edits needed):
 
 ```sh
-nix develop
+# Using Docker Desktop (Windows / macOS / Linux):
+docker compose up -d
+
+# Or using Podman (Linux / NixOS):
+podman compose up -d
 ```
 
-Run the tests and build the project:
+Whenever `src/main/resources/db/schema.sql` changes and you want a fresh reset of all tables & demo data:
 
 ```sh
+docker compose down -v && docker compose up -d
+# (or: podman compose down -v && podman compose up -d)
+```
+
+> **Using your own local MySQL / XAMPP instead of a container?**
+> Copy `.env.example` to `.env`, set `DENTALSOFT_DB_USER` / `DENTALSOFT_DB_PASSWORD`, and import `src/main/resources/db/schema.sql`.
+
+---
+
+## 2. Build, Test & Launch
+
+Install **Java 25** and **Maven** (or run `nix develop` on Nix):
+
+```sh
+# Compile & run all unit + MySQL + UI launch tests:
 mvn test
-mvn package
-```
 
-Java dependencies are declared in `pom.xml` and downloaded by Maven.
+# Build the JAR and runtime dependencies:
+mvn package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
 
-To run the SpotBugs scan locally after compiling:
+# Launch the main console entrypoint:
+java -cp "target/DentalSoft-1.0-SNAPSHOT.jar:target/lib/*" ma.dentalSoft.DentalSoftApp
 
-```sh
+# Launch the Medications Swing UI:
+java -cp "target/DentalSoft-1.0-SNAPSHOT.jar:target/lib/*" ma.dentalSoft.MedicamentApp
+
+# Run SpotBugs static analysis locally:
 mvn compile spotbugs:spotbugs
 ```
 
-CI runs the tests and uploads SpotBugs results to GitHub code scanning.
+---
 
-## Database configuration
+## 3. Team Git Workflow (Fixed Per-Member Branches)
 
-The project uses MySQL Connector/J 9.7.0, matching the driver in the pinned nixpkgs. Copy `.env.example` to `.env` and fill in your MySQL credentials. If you use direnv, run `direnv allow` to load the Nix shell and `.env` when entering the directory.
+Each team member works exclusively on their permanent branch (branches cannot be deleted or force-pushed, and `master` only accepts Pull Requests that pass CI + review):
 
-Otherwise, set the environment variables in your shell or IDE before using the database connection:
+| Branch | GitHub User |
+| :--- | :--- |
+| `drissi-br` | `nyxar77` |
+| `douae-br` | `douaebd00` |
+| `omar-br` | `ajdiriomar-bot` |
+| `ayman-br` | `bdrs-Ayman` |
+| `ilyass-br` | `ilyassmanlaykhaf96-oss` |
+| `taha-br` | `zaward-0` |
 
 ```sh
-export DENTALSOFT_DB_URL="jdbc:mysql://localhost:3306/dentalsoft"
-export DENTALSOFT_DB_USER="your_username"
-export DENTALSOFT_DB_PASSWORD="your_password"
-```
+# 1. Switch to your assigned branch:
+git fetch origin
+git checkout <your-branch>
 
-Use your own MySQL credentials. The database and its tables still need to be created; the starter application does not connect to MySQL yet.
+# 2. Sync latest master before starting new work:
+git fetch origin
+git merge origin/master
+git push origin <your-branch>
+
+# 3. Commit, push to your branch, and open a Pull Request into master:
+git add .
+git commit -m "feat: describe your change"
+git push origin <your-branch>
+```

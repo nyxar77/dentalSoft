@@ -1,3 +1,4 @@
+
 package ma.dentalSoft.domain;
 
 import java.time.LocalDate;
