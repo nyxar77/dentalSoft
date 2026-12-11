@@ -64,7 +64,6 @@ public class ConsultationModuleSmokeTest {
         consultationService.findByStatut(StatutConsultation.TERMINEE).stream().limit(3)
                 .forEach(c -> System.out.println("  TERMINE #" + c.idConsultation()));
 
-        acteService.deleteById(created.idActe());
         System.out.println("\n=== Smoke test OK ===");
         connection.close();
     }
