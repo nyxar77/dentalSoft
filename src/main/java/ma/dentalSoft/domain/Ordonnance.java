@@ -1,3 +1,4 @@
+
 package ma.dentalSoft.domain;
 
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class Ordonnance {
 
-    private Long id;
+    private Integer id;
     private LocalDate date;
-    private Long idConsultation;
+    private Integer idConsultation;
 }

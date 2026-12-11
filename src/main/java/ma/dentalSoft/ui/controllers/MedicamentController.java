@@ -1,8 +1,9 @@
+
 package ma.dentalSoft.ui.controllers;
 
 import ma.dentalSoft.domain.Medicament;
 import ma.dentalSoft.service.api.MedicamentService;
-import ma.dentalSoft.ui.views.MedicamentView;
+import ma.dentalSoft.ui.views.MedicamentCatalogPanel;
 
 import javax.swing.*;
 import java.math.BigDecimal;
@@ -10,13 +11,13 @@ import java.util.List;
 
 public class MedicamentController {
 
-    private final MedicamentView view;
+    private final MedicamentCatalogPanel view;
     private final MedicamentService service;
 
     private Integer selectedId;
 
     public MedicamentController(
-            MedicamentView view,
+            MedicamentCatalogPanel view,
             MedicamentService service
     ) {
         this.view = view;
@@ -29,11 +30,8 @@ public class MedicamentController {
     private void initialiserEvenements() {
 
         view.getBtnAjouter().addActionListener(e -> ajouterMedicament());
-
         view.getBtnModifier().addActionListener(e -> modifierMedicament());
-
         view.getBtnSupprimer().addActionListener(e -> supprimerMedicament());
-
         view.getBtnVider().addActionListener(e -> viderFormulaire());
 
         view.getTable().getSelectionModel().addListSelectionListener(e -> {
@@ -48,14 +46,15 @@ public class MedicamentController {
             List<Medicament> medicaments = service.findAll();
             view.afficherMedicaments(medicaments);
         } catch (Exception e) {
-            view.afficherErreur("Impossible de charger les médicaments : " + e.getMessage());
+            view.afficherErreur(
+                    "Impossible de charger les médicaments : " + e.getMessage()
+            );
         }
     }
 
     private void ajouterMedicament() {
         try {
             Medicament medicament = lireFormulaire();
-
             if (medicament == null) return;
 
             service.save(medicament);
@@ -79,14 +78,11 @@ public class MedicamentController {
             }
 
             Medicament medicament = lireFormulaire();
-
             if (medicament == null) return;
 
             medicament.setId(selectedId);
 
-            boolean updated = service.update(medicament);
-
-            if (updated) {
+            if (service.update(medicament)) {
                 view.afficherMessage("Médicament modifié avec succès !");
                 viderFormulaire();
                 chargerMedicaments();
@@ -97,7 +93,9 @@ public class MedicamentController {
         } catch (NumberFormatException e) {
             view.afficherErreur("Veuillez saisir un prix valide.");
         } catch (Exception e) {
-            view.afficherErreur("Erreur lors de la modification : " + e.getMessage());
+            view.afficherErreur(
+                    "Erreur lors de la modification : " + e.getMessage()
+            );
         }
     }
 
@@ -116,10 +114,7 @@ public class MedicamentController {
             );
 
             if (confirmation == JOptionPane.YES_OPTION) {
-
-                boolean deleted = service.deleteById(selectedId);
-
-                if (deleted) {
+                if (service.deleteById(selectedId)) {
                     view.afficherMessage("Médicament supprimé avec succès !");
                     viderFormulaire();
                     chargerMedicaments();
@@ -129,7 +124,9 @@ public class MedicamentController {
             }
 
         } catch (Exception e) {
-            view.afficherErreur("Erreur lors de la suppression : " + e.getMessage());
+            view.afficherErreur(
+                    "Erreur lors de la suppression : " + e.getMessage()
+            );
         }
     }
 
@@ -168,15 +165,13 @@ public class MedicamentController {
         }
 
         selectedId = (Integer) view.getTable().getValueAt(row, 0);
-        Object nomVal = view.getTable().getValueAt(row, 1);
-        Object fournisseurVal = view.getTable().getValueAt(row, 2);
-        Object prixVal = view.getTable().getValueAt(row, 3);
 
-        view.remplirChamps(
-                nomVal != null ? nomVal.toString() : "",
-                fournisseurVal != null ? fournisseurVal.toString() : "",
-                prixVal != null ? prixVal.toString() : ""
-        );
+        String nom = view.getTable().getValueAt(row, 1).toString();
+        Object fournisseurValue = view.getTable().getValueAt(row, 2);
+        String fournisseur = fournisseurValue == null ? "" : fournisseurValue.toString();
+        String prix = view.getTable().getValueAt(row, 3).toString();
+
+        view.remplirChamps(nom, fournisseur, prix);
     }
 
     private void viderFormulaire() {
