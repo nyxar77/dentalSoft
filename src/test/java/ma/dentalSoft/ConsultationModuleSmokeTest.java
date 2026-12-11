@@ -1,36 +1,30 @@
 package ma.dentalSoft;
 
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.Properties;
+import ma.dentalSoft.config.JdbcConnectionFactory;
 import ma.dentalSoft.domain.StatutConsultation;
 import ma.dentalSoft.dto.ActeCreateRequest;
 import ma.dentalSoft.dto.ConsultationStartRequest;
 import ma.dentalSoft.dto.LigneConsultationRequest;
-import ma.dentalSoft.config.JdbcConnectionFactory;
 import ma.dentalSoft.repository.jdbcMySql.ActeRepoImpl;
 import ma.dentalSoft.repository.jdbcMySql.ConsultationRepoImpl;
 import ma.dentalSoft.repository.jdbcMySql.LigneConsultationRepoImpl;
+import ma.dentalSoft.repository.jdbcMySql.RDVRepoImpl;
 import ma.dentalSoft.service.impl.ActeServiceImpl;
 import ma.dentalSoft.service.impl.ConsultationServiceImpl;
 
-/**
- * Test manuel de base des repositories et services du module Consultation (semaine 1).
- * Prérequis : MySQL démarré, schema.sql exécuté, application.properties correct.
- *
- * Lancer avec :
- *   mvn -q exec:java -Dexec.mainClass="ma.dentalSoft.ConsultationModuleSmokeTest" \
- *       -Dexec.classpathScope=test
- */
 public class ConsultationModuleSmokeTest {
 
     public static void main(String[] args) throws Exception {
         Properties props = new Properties();
-        try (var in = ConsultationModuleSmokeTest.class
+        try (InputStream in = ConsultationModuleSmokeTest.class
                 .getClassLoader()
                 .getResourceAsStream("application.properties")) {
             if (in == null) {
-                System.err.println("application.properties introuvable sur le classpath");
+                System.err.println("application.properties introuvable — arrêt du smoke test");
                 return;
             }
             props.load(in);
@@ -40,44 +34,38 @@ public class ConsultationModuleSmokeTest {
         var acteRepo = new ActeRepoImpl(connection);
         var ligneRepo = new LigneConsultationRepoImpl(connection, acteRepo);
         var consultationRepo = new ConsultationRepoImpl(connection, ligneRepo);
+        var rdvRepo = new RDVRepoImpl(connection);
 
         var acteService = new ActeServiceImpl(acteRepo);
-        var consultationService = new ConsultationServiceImpl(consultationRepo, ligneRepo, acteRepo);
+        var consultationService = new ConsultationServiceImpl(
+                consultationRepo, ligneRepo, acteRepo, rdvRepo, connection);
 
-        System.out.println("=== Catalogue des actes (findAll) ===");
-        acteService.findAll().forEach(a ->
-                System.out.printf("  [%d] %s — %s (%.2f MAD) actif=%s%n",
-                        a.idActe(), a.code(), a.libelle(), a.prixDeBase(), a.actif()));
+        System.out.println("=== RDV disponibles (tous médecins) ===");
+        consultationService.listRdvDisponibles(null).forEach(r ->
+                System.out.printf("  RDV #%d %s %s patient=%s statut=%s%n",
+                        r.idRdv(), r.date(), r.heure(), r.idPatient(), r.statut()));
 
         System.out.println("\n=== Création d'un acte de test ===");
         var created = acteService.create(new ActeCreateRequest(
-                "TEST_ACTE", "Acte de test semaine 1", "Description temporaire",
-                new BigDecimal("99.50"), 15, true));
-        System.out.println("  Créé : " + created);
+                "TEST_RDV", "Acte test RDV", null, new BigDecimal("50.00"), 10, true));
 
-        System.out.println("\n=== Démarrage d'une consultation (patient 1, médecin 2) ===");
+        System.out.println("\n=== Démarrage SANS RDV ===");
         var started = consultationService.startFromRdv(
-                new ConsultationStartRequest(null, 1L, 2L, "Note initiale semaine 1"));
-        System.out.println("  Consultation : " + started.idConsultation()
-                + " statut=" + started.statut());
+                new ConsultationStartRequest(null, 1L, 2L, "Note smoke"));
+        System.out.println("  Consultation #" + started.idConsultation());
 
-        System.out.println("\n=== Ajout d'une ligne (détartrage) ===");
-        var withLigne = consultationService.addLigne(
+        consultationService.addLigne(
                 started.idConsultation(),
-                new LigneConsultationRequest(3L, null, null, 1));
-        System.out.println("  Montant total : " + withLigne.montantTotal());
-        withLigne.lignes().forEach(l ->
-                System.out.printf("    - %s (dent=%s) x%d = %.2f%n",
-                        l.libelleActe(), l.numDent(), l.quantite(), l.montantLigne()));
+                new LigneConsultationRequest(created.idActe(), 11, null, 1));
 
-        System.out.println("\n=== Consultations EN_COURS ===");
-        consultationService.findByStatut(StatutConsultation.EN_COURS)
-                .forEach(c -> System.out.printf("  #%d patient=%d medecin=%d lignes=%d%n",
-                        c.idConsultation(), c.idPatient(), c.idMedecin(), c.nombreLignes()));
+        var closed = consultationService.terminer(started.idConsultation());
+        System.out.println("  Après clôture: " + closed.statut());
 
-        // Nettoyage de l'acte de test
+        consultationService.findByStatut(StatutConsultation.TERMINEE).stream().limit(3)
+                .forEach(c -> System.out.println("  TERMINE #" + c.idConsultation()));
+
         acteService.deleteById(created.idActe());
-        System.out.println("\n=== Smoke test terminé avec succès ===");
+        System.out.println("\n=== Smoke test OK ===");
         connection.close();
     }
 }

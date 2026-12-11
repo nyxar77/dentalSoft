@@ -50,7 +50,7 @@ public class ConsultationRepoImpl implements ConsultationRepo {
         if (identity == null) return null;
         var list = findConsultations(
                 "SELECT " + SELECT_COLUMNS + " FROM consultations WHERE id_consultation = ?", identity);
-        return list.isEmpty() ? null : list.getFirst();
+        return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
@@ -85,7 +85,7 @@ public class ConsultationRepoImpl implements ConsultationRepo {
         if (idRdv == null) return null;
         var list = findConsultations(
                 "SELECT " + SELECT_COLUMNS + " FROM consultations WHERE id_rdv = ?", idRdv);
-        return list.isEmpty() ? null : list.getFirst();
+        return list.isEmpty() ? null : list.get(0);
     }
 
     @Override

@@ -10,6 +10,7 @@ import ma.dentalSoft.repository.api.PatientRepo;
 import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.repository.api.ConsultationRepo;
 import ma.dentalSoft.repository.api.LigneConsultationRepo;
+import ma.dentalSoft.repository.api.RDVRepo;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.ConsultationService;
 import ma.dentalSoft.ui.controllers.ActeController;
@@ -49,6 +50,7 @@ public class ApplicationContext {
             var acteRepoClassName = props.getProperty("dao.acteDao");
             var ligneRepoClassName = props.getProperty("dao.ligneConsultationDao");
             var consultationRepoClassName = props.getProperty("dao.consultationDao");
+            var rdvRepoClassName = props.getProperty("dao.rdvDao");
             var acteServiceClassName = props.getProperty("service.acteService");
             var consultationServiceClassName = props.getProperty("service.consultationService");
             var acteControllerClassName = props.getProperty("controller.acteController");
@@ -74,12 +76,15 @@ public class ApplicationContext {
             ConsultationRepo consultationRepo = (ConsultationRepo) Class.forName(consultationRepoClassName)
                     .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
                     .newInstance(connection, ligneRepo);
+            RDVRepo rdvRepo = (RDVRepo) Class.forName(rdvRepoClassName)
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
             ActeService acteService = (ActeService) Class.forName(acteServiceClassName)
                     .getDeclaredConstructor(ActeRepo.class)
                     .newInstance(acteRepo);
             ConsultationService consultationService = (ConsultationService) Class.forName(consultationServiceClassName)
-                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
-                    .newInstance(consultationRepo, ligneRepo, acteRepo);
+                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class, RDVRepo.class, Connection.class)
+                    .newInstance(consultationRepo, ligneRepo, acteRepo, rdvRepo, connection);
             ActeController acteController = (ActeController) Class.forName(acteControllerClassName)
                     .getDeclaredConstructor(ActeService.class)
                     .newInstance(acteService);
@@ -91,6 +96,7 @@ public class ApplicationContext {
             beansByClass.put(ActeRepo.class, acteRepo);
             beansByClass.put(LigneConsultationRepo.class, ligneRepo);
             beansByClass.put(ConsultationRepo.class, consultationRepo);
+            beansByClass.put(RDVRepo.class, rdvRepo);
             beansByClass.put(ActeService.class, acteService);
             beansByClass.put(ConsultationService.class, consultationService);
             beansByClass.put(ActeController.class, acteController);

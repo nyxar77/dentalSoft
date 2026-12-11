@@ -3,11 +3,12 @@ package ma.dentalSoft.ui.controllers;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import ma.dentalSoft.domain.StatutConsultation;
+import ma.dentalSoft.dto.ConsultationDetailsDto;
 import ma.dentalSoft.dto.ConsultationStartRequest;
+import ma.dentalSoft.dto.ConsultationSummaryDto;
 import ma.dentalSoft.dto.ConsultationUpdateRequest;
 import ma.dentalSoft.dto.LigneConsultationRequest;
-import ma.dentalSoft.dto.ConsultationDetailsDto;
-import ma.dentalSoft.dto.ConsultationSummaryDto;
+import ma.dentalSoft.dto.RdvDisponibleDto;
 import ma.dentalSoft.service.api.ConsultationService;
 
 @AllArgsConstructor
@@ -31,15 +32,35 @@ public class ConsultationController {
         return consultationService.findByStatut(statut);
     }
 
-    public ConsultationDetailsDto startFromRdv(ConsultationStartRequest request) {
+    public List<RdvDisponibleDto> listRdvDisponibles(Long idMedecin) {
+        return consultationService.listRdvDisponibles(idMedecin);
+    }
+
+    public ConsultationDetailsDto start(ConsultationStartRequest request) {
         return consultationService.startFromRdv(request);
+    }
+
+    public ConsultationDetailsDto startFromRdv(ConsultationStartRequest request) {
+        return start(request);
     }
 
     public ConsultationDetailsDto addLigne(Long idConsultation, LigneConsultationRequest ligne) {
         return consultationService.addLigne(idConsultation, ligne);
     }
 
+    public ConsultationDetailsDto removeLigne(Long idConsultation, Long idLigne) {
+        return consultationService.removeLigne(idConsultation, idLigne);
+    }
+
     public ConsultationDetailsDto update(ConsultationUpdateRequest request) {
         return consultationService.update(request);
+    }
+
+    public ConsultationDetailsDto terminer(Long idConsultation) {
+        return consultationService.terminer(idConsultation);
+    }
+
+    public ConsultationDetailsDto annuler(Long idConsultation) {
+        return consultationService.annuler(idConsultation);
     }
 }

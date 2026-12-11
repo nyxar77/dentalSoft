@@ -44,7 +44,7 @@ public class LigneConsultationRepoImpl implements LigneConsultationRepo {
         if (identity == null) return null;
         var list = findLignes(
                 "SELECT " + SELECT_COLUMNS + " FROM ligne_consultations WHERE id_ligne = ?", identity);
-        return list.isEmpty() ? null : list.getFirst();
+        return list.isEmpty() ? null : list.get(0);
     }
 
     @Override

@@ -35,14 +35,14 @@ public class ActeRepoImpl implements ActeRepo {
     public Acte findById(Long identity) {
         if (identity == null) return null;
         var list = findActes("SELECT " + SELECT_COLUMNS + " FROM actes WHERE id_acte = ?", identity);
-        return list.isEmpty() ? null : list.getFirst();
+        return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
     public Acte findByCode(String code) {
         if (code == null || code.isBlank()) return null;
         var list = findActes("SELECT " + SELECT_COLUMNS + " FROM actes WHERE code = ?", code.trim());
-        return list.isEmpty() ? null : list.getFirst();
+        return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
