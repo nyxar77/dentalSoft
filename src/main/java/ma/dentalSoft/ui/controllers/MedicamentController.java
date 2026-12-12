@@ -168,8 +168,15 @@ public class MedicamentController {
         }
 
         selectedId = (Integer) view.getTable().getValueAt(row, 0);
+        Object nomVal = view.getTable().getValueAt(row, 1);
+        Object fournisseurVal = view.getTable().getValueAt(row, 2);
+        Object prixVal = view.getTable().getValueAt(row, 3);
 
-        view.getTable().getSelectionModel().setSelectionInterval(row, row);
+        view.remplirChamps(
+                nomVal != null ? nomVal.toString() : "",
+                fournisseurVal != null ? fournisseurVal.toString() : "",
+                prixVal != null ? prixVal.toString() : ""
+        );
     }
 
     private void viderFormulaire() {
