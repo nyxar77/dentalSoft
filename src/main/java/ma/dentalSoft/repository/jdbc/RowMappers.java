@@ -27,11 +27,15 @@ public final class RowMappers {
     }
 
     public static Patient toPatient(ResultSet resultSet) throws SQLException {
-        return new Patient(
-                resultSet.getLong("id_patient"),
-                resultSet.getString("nom"),
-                resultSet.getInt("age")
-        );
+        return Patient.builder()
+                .idPatient(resultSet.getLong("id_p"))
+                .nom(resultSet.getString("nom_p"))
+                .prenom(resultSet.getString("prenom_p"))
+                .age(resultSet.getInt("age"))
+                .email(resultSet.getString("email"))
+                .tel(resultSet.getString("tel"))
+                .photo(resultSet.getString("photo"))
+                .build();
     }
 
     // ---- Module Consultations & Catalogue des Actes ----

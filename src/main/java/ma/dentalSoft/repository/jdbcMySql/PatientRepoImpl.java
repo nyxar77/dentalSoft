@@ -13,11 +13,12 @@ import ma.dentalSoft.repository.jdbc.JdbcUtil;
 import ma.dentalSoft.repository.jdbc.RowMappers;
 
 /**
- * Implémentation JDBC/MySQL du repository des patients.
+ * Implémentation JDBC/MySQL du repository des patients alignée sur schema.sql.
  */
 public class PatientRepoImpl implements PatientRepo {
 
-    private static final String SELECT_COLUMNS = "id_patient, nom, age";
+    private static final String SELECT_COLUMNS =
+            "id_p, nom_p, prenom_p, age, email, tel, photo";
     private final Connection connection;
 
     public PatientRepoImpl(Connection connection) {
@@ -26,7 +27,7 @@ public class PatientRepoImpl implements PatientRepo {
 
     @Override
     public List<Patient> findAll() {
-        var sql = "SELECT " + SELECT_COLUMNS + " FROM patients ORDER BY id_patient";
+        var sql = "SELECT " + SELECT_COLUMNS + " FROM patients ORDER BY id_p";
         var patients = new ArrayList<Patient>();
         PreparedStatement statement = null;
         ResultSet resultSet = null;
@@ -52,7 +53,7 @@ public class PatientRepoImpl implements PatientRepo {
             return null;
         }
 
-        var sql = "SELECT " + SELECT_COLUMNS + " FROM patients WHERE id_patient = ?";
+        var sql = "SELECT " + SELECT_COLUMNS + " FROM patients WHERE id_p = ?";
         PreparedStatement statement = null;
         ResultSet resultSet = null;
 
@@ -74,9 +75,11 @@ public class PatientRepoImpl implements PatientRepo {
             throw new IllegalArgumentException("Le patient à enregistrer ne peut pas être null");
         }
 
-        var sql = "INSERT INTO patients (nom, age) VALUES (?, ?)";
+        var sql = "INSERT INTO patients (nom_p, prenom_p, age, email, tel, photo) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
         PreparedStatement statement = null;
         ResultSet generatedKeys = null;
+        var prenom = newElement.getPrenom() != null ? newElement.getPrenom() : "";
 
         try {
             statement = JdbcUtil.prepareStatement(
@@ -84,7 +87,11 @@ public class PatientRepoImpl implements PatientRepo {
                     sql,
                     true,
                     newElement.getNom(),
-                    newElement.getAge()
+                    prenom,
+                    newElement.getAge(),
+                    newElement.getEmail(),
+                    newElement.getTel(),
+                    newElement.getPhoto()
             );
             var affectedRows = statement.executeUpdate();
             JdbcUtil.logAffectedRows("Ajout du patient", affectedRows);
@@ -113,8 +120,10 @@ public class PatientRepoImpl implements PatientRepo {
             return false;
         }
 
-        var sql = "UPDATE patients SET nom = ?, age = ? WHERE id_patient = ?";
+        var sql = "UPDATE patients SET nom_p = ?, prenom_p = ?, age = ?, email = ?, tel = ?, photo = ? "
+                + "WHERE id_p = ?";
         PreparedStatement statement = null;
+        var prenom = newValuesElement.getPrenom() != null ? newValuesElement.getPrenom() : "";
 
         try {
             statement = JdbcUtil.prepareStatement(
@@ -122,7 +131,11 @@ public class PatientRepoImpl implements PatientRepo {
                     sql,
                     false,
                     newValuesElement.getNom(),
+                    prenom,
                     newValuesElement.getAge(),
+                    newValuesElement.getEmail(),
+                    newValuesElement.getTel(),
+                    newValuesElement.getPhoto(),
                     newValuesElement.getIdPatient()
             );
             var affectedRows = statement.executeUpdate();
@@ -147,7 +160,7 @@ public class PatientRepoImpl implements PatientRepo {
             return false;
         }
 
-        var sql = "DELETE FROM patients WHERE id_patient = ?";
+        var sql = "DELETE FROM patients WHERE id_p = ?";
         PreparedStatement statement = null;
 
         try {
@@ -165,7 +178,7 @@ public class PatientRepoImpl implements PatientRepo {
     @Override
     public List<Patient> findByNomLike(String mc) {
         var sql = "SELECT " + SELECT_COLUMNS
-                + " FROM patients WHERE LOWER(nom) LIKE LOWER(?) ORDER BY nom";
+                + " FROM patients WHERE LOWER(nom_p) LIKE LOWER(?) ORDER BY nom_p";
         var patients = new ArrayList<Patient>();
         PreparedStatement statement = null;
         ResultSet resultSet = null;
