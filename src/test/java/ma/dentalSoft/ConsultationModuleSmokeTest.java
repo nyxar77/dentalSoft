@@ -37,6 +37,10 @@ public class ConsultationModuleSmokeTest {
         }
 
         Connection connection = JdbcConnectionFactory.createConnection(props);
+        if (connection == null) {
+            System.err.println("Impossible d'exécuter le smoke test : MySQL non connecté.");
+            return;
+        }
         var acteRepo = new ActeRepoImpl(connection);
         var ligneRepo = new LigneConsultationRepoImpl(connection, acteRepo);
         var consultationRepo = new ConsultationRepoImpl(connection, ligneRepo);

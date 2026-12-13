@@ -18,6 +18,10 @@ DROP TABLE IF EXISTS antecedents;
 DROP TABLE IF EXISTS dossier_medical;
 DROP TABLE IF EXISTS patients;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS mouvements_stock;
+DROP TABLE IF EXISTS fournitures;
+DROP TABLE IF EXISTS documents_medicaux;
+DROP TABLE IF EXISTS etat_dents;
 
 CREATE TABLE users (
                        id           INT          NOT NULL AUTO_INCREMENT,
@@ -89,12 +93,14 @@ CREATE TABLE consultations (
                                statut            VARCHAR(20)  NOT NULL DEFAULT 'EN_COURS',
                                id_patient        INT          NOT NULL,
                                id_medecin        INT          NOT NULL,
+                               id_dm             INT          NULL,
                                id_rdv            INT          NULL, -- NULL = consultation sans rendez-vous
                                CONSTRAINT pk_consultations PRIMARY KEY (id_consultation),
                                CONSTRAINT uq_consultations_rdv UNIQUE (id_rdv),
                                CONSTRAINT chk_consult_statut CHECK (statut IN ('EN_COURS', 'TERMINEE', 'ANNULEE')),
                                CONSTRAINT fk_consult_patient FOREIGN KEY (id_patient) REFERENCES patients(id_p) ON DELETE RESTRICT,
                                CONSTRAINT fk_consult_medecin FOREIGN KEY (id_medecin) REFERENCES users(id)      ON DELETE RESTRICT,
+                               CONSTRAINT fk_consult_dm      FOREIGN KEY (id_dm)      REFERENCES dossier_medical(id_dm) ON DELETE RESTRICT,
                                CONSTRAINT fk_consult_rdv     FOREIGN KEY (id_rdv)     REFERENCES rdv(id_rdv)    ON DELETE RESTRICT
 );
 
@@ -186,6 +192,83 @@ CREATE TABLE certificats (
                              CONSTRAINT chk_certificats_duree CHECK (duree_repos >= 0),
                              CONSTRAINT fk_certificat_consult FOREIGN KEY (id_consultation) REFERENCES consultations(id_consultation) ON DELETE RESTRICT
 );
+CREATE TABLE etat_dents (
+                            id        INT         NOT NULL AUTO_INCREMENT,
+                            num_dent  INT         NOT NULL,
+                            statut    VARCHAR(20) NOT NULL DEFAULT 'SAINE',
+                            remarque  TEXT        NULL,
+                            date_maj  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                            id_dm     INT         NOT NULL,
+                            CONSTRAINT pk_etat_dents PRIMARY KEY (id),
+                            CONSTRAINT uq_etat_dent UNIQUE (id_dm, num_dent),
+                            CONSTRAINT chk_etat_statut CHECK (statut IN ('SAINE','CARIEE','TRAITEE','ABSENTE','COURONNEE','IMPLANT')),
+                            CONSTRAINT chk_etat_num_dent CHECK (num_dent BETWEEN 11 AND 48),
+                            CONSTRAINT fk_etat_dent_dm FOREIGN KEY (id_dm) REFERENCES dossier_medical(id_dm) ON DELETE CASCADE
+);
+
+CREATE TABLE documents_medicaux (
+                                    id             INT          NOT NULL AUTO_INCREMENT,
+                                    titre          VARCHAR(200) NOT NULL,
+                                    type           VARCHAR(30)  NOT NULL,
+                                    date_ajout     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                    chemin_fichier VARCHAR(500) NOT NULL,
+                                    description    TEXT         NULL,
+                                    id_dm          INT          NOT NULL,
+                                    CONSTRAINT pk_documents_medicaux PRIMARY KEY (id),
+                                    CONSTRAINT chk_doc_type CHECK (type IN ('RADIO_PANORAMIQUE','RADIO_RETRO','BILAN','CONSENTEMENT','AUTRE')),
+                                    CONSTRAINT fk_doc_dm FOREIGN KEY (id_dm) REFERENCES dossier_medical(id_dm) ON DELETE CASCADE
+);
+
+CREATE TABLE fournitures (
+                             id             INT            NOT NULL AUTO_INCREMENT,
+                             nom            VARCHAR(150)   NOT NULL,
+                             categorie      VARCHAR(20)    NOT NULL,
+                             quantite_stock INT            NOT NULL DEFAULT 0,
+                             seuil_alerte   INT            NOT NULL DEFAULT 0,
+                             fournisseur    VARCHAR(150)   NULL,
+                             prix_unitaire  DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+                             CONSTRAINT pk_fournitures PRIMARY KEY (id),
+                             CONSTRAINT chk_four_categorie CHECK (categorie IN ('CONSOMMABLE','INSTRUMENT','MATERIAU')),
+                             CONSTRAINT chk_four_valeurs CHECK (quantite_stock >= 0 AND seuil_alerte >= 0 AND prix_unitaire >= 0)
+);
+
+CREATE TABLE mouvements_stock (
+                                  id             INT          NOT NULL AUTO_INCREMENT,
+                                  type           VARCHAR(10)  NOT NULL,
+                                  quantite       INT          NOT NULL,
+                                  date_mouvement DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                  motif          VARCHAR(255) NULL,
+                                  id_fourniture  INT          NOT NULL,
+                                  id_user        INT          NOT NULL,
+                                  CONSTRAINT pk_mouvements_stock PRIMARY KEY (id),
+                                  CONSTRAINT chk_mvt_type CHECK (type IN ('ENTREE','SORTIE')),
+                                  CONSTRAINT chk_mvt_quantite CHECK (quantite > 0),
+                                  CONSTRAINT fk_mvt_fourniture FOREIGN KEY (id_fourniture) REFERENCES fournitures(id) ON DELETE RESTRICT,
+                                  CONSTRAINT fk_mvt_user       FOREIGN KEY (id_user)       REFERENCES users(id)       ON DELETE RESTRICT
+);
+
+INSERT INTO fournitures (nom, categorie, quantite_stock, seuil_alerte, fournisseur, prix_unitaire) VALUES
+                                                                                                       ('Gants nitrile (boîte de 100)', 'CONSOMMABLE', 40, 10, 'MedSupply Maroc', 45.00),
+                                                                                                       ('Masques chirurgicaux (boîte de 50)', 'CONSOMMABLE', 8, 10, 'MedSupply Maroc', 30.00),
+                                                                                                       ('Anesthésique articaïne (boîte)', 'CONSOMMABLE', 5, 5, 'DentaPharma', 220.00),
+                                                                                                       ('Composite A2 (seringue)', 'MATERIAU', 12, 4, 'DentaPharma', 180.00),
+                                                                                                       ('Ciment verre ionomère', 'MATERIAU', 3, 4, 'DentaPharma', 140.00);
+
+-- Données initiales de démonstration (Utilisateurs, Patients, Médicaments)
+INSERT INTO users (id, nom, email, mot_de_passe, role, specialite) VALUES
+    (1, 'Admin Principal',  'admin@dentalsoft.ma',      'admin123',  'ADMIN',      NULL),
+    (2, 'Dr. Salma Bennani', 'salma@dentalsoft.ma',     'medecin123','MEDECIN',    'Orthodontie'),
+    (3, 'Nadia Tazi',       'secretaire@dentalsoft.ma', 'sec123',    'SECRETAIRE', NULL);
+
+INSERT INTO patients (id_p, nom_p, prenom_p, age, email, tel, photo) VALUES
+    (1, 'Alami',   'Youssef', 29, 'youssef.alami@example.com', '0661122334', NULL),
+    (2, 'Chraibi', 'Kenza',   34, 'kenza.chraibi@example.com', '0662233445', NULL),
+    (3, 'Idrissi', 'Mehdi',   22, 'mehdi.idrissi@example.com', '0663344556', NULL);
+
+INSERT INTO medicaments (id, nom, fournisseur, prix_estime) VALUES
+    (1, 'Amoxicilline 1g',  'Laprophan', 45.00),
+    (2, 'Paracétamol 1000', 'Sothema',   15.50),
+    (3, 'Ibuprofène 400mg', 'Cooper',    28.00);
 
 -- Catalogue d'actes de démonstration (Personne 5)
 INSERT INTO actes (id_acte, code, libelle, description, prix_de_base, duree_estimee_min, actif) VALUES

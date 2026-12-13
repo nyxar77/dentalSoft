@@ -32,6 +32,7 @@ public final class JdbcConnectionFactory {
         return null;
     }
 
+
     private static String getRequiredSetting(Properties properties, String propertyKey, String envKey) {
         if (envKey != null) {
             var envValue = System.getenv(envKey);
@@ -50,4 +51,5 @@ public final class JdbcConnectionFactory {
 
         return value.trim();
     }
+
 }
