@@ -22,7 +22,10 @@ class AppTest {
 
     @Test
     void sortsPatientsByName() {
-        var service = new PatientServiceImpl(new PatientRepoImpl());
+
+        var repository = new PatientRepoImpl();
+        var service = new PatientServiceImpl(repository);
+
         List<Patient> sorted = service.getPatientsSortedByName();
 
         assertEquals(5, sorted.size());
