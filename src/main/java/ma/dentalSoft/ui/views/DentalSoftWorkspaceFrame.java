@@ -44,7 +44,9 @@ import ma.dentalSoft.service.api.FactureService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.UserService;
+import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
+import ma.dentalSoft.ui.panels.FacturationPanel;
 import ma.dentalSoft.ui.palette.Theme;
 import ma.dentalSoft.ui.palette.charts.BarChartPanel;
 import ma.dentalSoft.ui.palette.charts.DonutChartPanel;
@@ -281,9 +283,14 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     // ==================== FACTURATION ====================
 
     private JPanel buildFacturesPanel() {
+        var ctx = ApplicationContext.getInstance();
+        var controller = ctx.getBean(FactureController.class);
+        if (controller != null) {
+            return new FacturationPanel(controller, principal.role());
+        }
         String[] columns = {"ID", "Consultation", "Date", "Montant total", "Montant payé", "Reste à payer", "Statut"};
         var model = readOnlyModel(columns);
-        var service = ApplicationContext.getInstance().getBean(FactureService.class);
+        var service = ctx.getBean(FactureService.class);
         List<Facture> factures = safeList(() -> service.findAll());
         for (Facture f : factures) {
             model.addRow(new Object[]{

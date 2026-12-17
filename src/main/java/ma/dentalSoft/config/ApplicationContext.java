@@ -99,19 +99,6 @@ public class ApplicationContext {
                     .getDeclaredConstructor(UserService.class)
                     .newInstance(userService);
 
-            // ---- Module Facturation (Personne 2) ----
-            FactureRepo factureRepo = (FactureRepo) Class.forName(requiredProperty(props, "dao.factureDao"))
-                    .getDeclaredConstructor(Connection.class)
-                    .newInstance(connection);
-            FactureService factureService = (FactureService) Class.forName(
-                            requiredProperty(props, "service.factureService"))
-                    .getDeclaredConstructor(FactureRepo.class)
-                    .newInstance(factureRepo);
-            FactureController factureController = (FactureController) Class.forName(
-                            requiredProperty(props, "controller.factureController"))
-                    .getDeclaredConstructor(FactureService.class)
-                    .newInstance(factureService);
-
             // ---- Module Consultations & Catalogue des Actes (Personne 5) ----
             ActeRepo acteRepo = (ActeRepo) Class.forName(requiredProperty(props, "dao.acteDao"))
                     .getDeclaredConstructor(Connection.class)
@@ -143,6 +130,24 @@ public class ApplicationContext {
                             requiredProperty(props, "controller.consultationController"))
                     .getDeclaredConstructor(ConsultationService.class)
                     .newInstance(consultationService);
+
+            // ---- Module Facturation, Paiements & Caisse (Personne 2) ----
+            FactureRepo factureRepo = (FactureRepo) Class.forName(requiredProperty(props, "dao.factureDao"))
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+            FactureService factureService = (FactureService) Class.forName(
+                            requiredProperty(props, "service.factureService"))
+                    .getDeclaredConstructor(
+                            FactureRepo.class,
+                            ConsultationRepo.class,
+                            LigneConsultationRepo.class,
+                            PatientRepo.class,
+                            JdbcTransactionManager.class)
+                    .newInstance(factureRepo, consultationRepo, ligneRepo, repo, transactionManager);
+            FactureController factureController = (FactureController) Class.forName(
+                            requiredProperty(props, "controller.factureController"))
+                    .getDeclaredConstructor(FactureService.class)
+                    .newInstance(factureService);
 
             // ---- Module Rendez-vous & Disponibilités (Omar) ----
             var cRdvService = Class.forName(requiredProperty(props, "service.rdvService"));
