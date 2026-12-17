@@ -1,15 +1,6 @@
+
 package ma.dentalSoft;
 
-import java.math.BigDecimal;
-import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.WindowConstants;
 import ma.dentalSoft.config.ApplicationContext;
 import ma.dentalSoft.domain.Medicament;
 import ma.dentalSoft.repository.api.MedicamentRepo;
@@ -17,31 +8,56 @@ import ma.dentalSoft.repository.jdbcMySql.MedicamentRepoImpl;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.impl.MedicamentServiceImpl;
 import ma.dentalSoft.ui.controllers.MedicamentController;
-import ma.dentalSoft.ui.views.MedicamentView;
+import ma.dentalSoft.ui.views.MedicamentCatalogPanel;
+
+import javax.swing.*;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class MedicamentApp {
 
     public static void main(String[] args) {
+
         SwingUtilities.invokeLater(() -> {
             try {
                 ApplicationContext context = ApplicationContext.getInstance();
                 Connection connection = context.getBean(Connection.class);
 
                 MedicamentService service;
+
                 if (connection != null) {
                     service = context.getBean(MedicamentService.class);
+
                     if (service == null) {
-                        service = new MedicamentServiceImpl(new MedicamentRepoImpl(connection));
+                        MedicamentRepo repo = new MedicamentRepoImpl(connection);
+                        service = new MedicamentServiceImpl(repo);
                     }
                 } else {
-                    System.out.println("[UI] Mode démo en mémoire activé (MySQL non connecté).");
-                    service = new MedicamentServiceImpl(new InMemoryMedicamentRepo());
+                    System.out.println(
+                            "[UI] Mode démo en mémoire activé (MySQL non connecté)."
+                    );
+                    service = new MedicamentServiceImpl(
+                            new InMemoryMedicamentRepo()
+                    );
                 }
 
-                MedicamentView view = new MedicamentView();
-                view.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                JFrame frame = new JFrame("Gestion des médicaments");
+                MedicamentCatalogPanel view = new MedicamentCatalogPanel();
+
                 new MedicamentController(view, service);
-                view.setVisible(true);
+
+                frame.setContentPane(view);
+                frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+                frame.setSize(1100, 700);
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
+
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(
                         null,
@@ -54,14 +70,23 @@ public class MedicamentApp {
         });
     }
 
-    private static final class InMemoryMedicamentRepo implements MedicamentRepo {
-        private final Map<Integer, Medicament> store = new LinkedHashMap<>();
+    private static final class InMemoryMedicamentRepo
+            implements MedicamentRepo {
+
+        private final Map<Integer, Medicament> store =
+                new LinkedHashMap<>();
+
         private int nextId = 1;
 
         private InMemoryMedicamentRepo() {
-            save(new Medicament(null, "Amoxicilline 1g", "Laprophan", new BigDecimal("45.00")));
-            save(new Medicament(null, "Paracétamol 1000", "Sothema", new BigDecimal("15.50")));
-            save(new Medicament(null, "Ibuprofène 400mg", "Cooper", new BigDecimal("28.00")));
+            save(new Medicament(null, "Amoxicilline 1g",
+                    "Laprophan", new BigDecimal("45.00")));
+
+            save(new Medicament(null, "Paracétamol 1000",
+                    "Sothema", new BigDecimal("15.50")));
+
+            save(new Medicament(null, "Ibuprofène 400mg",
+                    "Cooper", new BigDecimal("28.00")));
         }
 
         @Override
@@ -84,9 +109,11 @@ public class MedicamentApp {
 
         @Override
         public boolean update(Medicament newValuesElement) {
-            if (newValuesElement == null || !store.containsKey(newValuesElement.getId())) {
+            if (newValuesElement == null
+                    || !store.containsKey(newValuesElement.getId())) {
                 return false;
             }
+
             store.put(newValuesElement.getId(), newValuesElement);
             return true;
         }
@@ -103,9 +130,13 @@ public class MedicamentApp {
 
         @Override
         public List<Medicament> findByNomLike(String mc) {
-            String filter = (mc == null ? "" : mc.trim()).toLowerCase(Locale.ROOT);
+            String filter = (mc == null ? "" : mc.trim())
+                    .toLowerCase(Locale.ROOT);
+
             return store.values().stream()
-                    .filter(m -> m.getNom() != null && m.getNom().toLowerCase(Locale.ROOT).contains(filter))
+                    .filter(m -> m.getNom() != null
+                            && m.getNom().toLowerCase(Locale.ROOT)
+                            .contains(filter))
                     .toList();
         }
     }
