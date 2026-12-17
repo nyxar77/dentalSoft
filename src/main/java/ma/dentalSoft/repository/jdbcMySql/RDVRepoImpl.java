@@ -13,10 +13,10 @@ import java.time.LocalTime;
 import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.exceptions.RepositoryException;
-import ma.dentalSoft.repository.api.RDVRepository;
+import ma.dentalSoft.repository.api.RDVRepo;
 import ma.dentalSoft.repository.jdbc.JdbcUtil;
 
-public class RDVRepoImpl implements RDVRepository {
+public class RDVRepoImpl implements RDVRepo {
 
     private static final String SELECT_COLUMNS =
             "id_rdv, date, heure, motif, statut, "
@@ -317,6 +317,81 @@ public class RDVRepoImpl implements RDVRepository {
         }
     }
 
+
+    @Override
+    public List<RDV> findByMedecin(Long idMedecin) {
+        if (idMedecin == null) {
+            return List.of();
+        }
+
+        String sql = "SELECT " + SELECT_COLUMNS
+                + " FROM rdv WHERE id_medecin = ? ORDER BY date, heure";
+
+        List<RDV> rendezVous = new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(connection, sql, false, idMedecin);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                rendezVous.add(mapResultSet(resultSet));
+            }
+
+            return rendezVous;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la récupération des rendez-vous du médecin " + idMedecin, e);
+        }
+    }
+
+    @Override
+    public List<RDV> findDisponiblesPourConsultation(Long idMedecin, LocalDate dateMaxInclusive) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT r.id_rdv, r.date, r.heure, r.motif, r.statut,
+                       r.id_secretaire, r.id_medecin, r.id_dm,
+                       dm.id_patient AS id_patient
+                FROM rdv r
+                INNER JOIN dossier_medical dm ON dm.id_dm = r.id_dm
+                WHERE r.statut IN ('PLANIFIE', 'CONFIRME')
+                  AND r.id_rdv NOT IN (
+                      SELECT c.id_rdv FROM consultations c WHERE c.id_rdv IS NOT NULL
+                  )
+                """);
+        List<Object> params = new ArrayList<>();
+        if (idMedecin != null) {
+            sql.append(" AND r.id_medecin = ?");
+            params.add(idMedecin);
+        }
+        if (dateMaxInclusive != null) {
+            sql.append(" AND r.date <= ?");
+            params.add(dateMaxInclusive);
+        }
+        sql.append(" ORDER BY r.date, r.heure");
+
+        List<RDV> result = new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection, sql.toString(), false, params.toArray());
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                RDV rdv = mapResultSet(resultSet);
+                long idPatient = resultSet.getLong("id_patient");
+                if (!resultSet.wasNull()) {
+                    rdv.setIdPatient(idPatient);
+                }
+                result.add(rdv);
+            }
+
+            return result;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la recherche des RDV disponibles pour consultation", e);
+        }
+    }
 
     private RDV mapResultSet(ResultSet resultSet) throws SQLException {
         RDV rdv = new RDV();

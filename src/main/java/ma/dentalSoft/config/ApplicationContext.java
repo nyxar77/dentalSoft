@@ -16,6 +16,7 @@ import ma.dentalSoft.repository.api.FactureRepo;
 import ma.dentalSoft.repository.api.LigneConsultationRepo;
 import ma.dentalSoft.repository.api.MedicamentRepo;
 import ma.dentalSoft.repository.api.PatientRepo;
+import ma.dentalSoft.repository.api.RDVRepo;
 import ma.dentalSoft.repository.api.RDVRepository;
 import ma.dentalSoft.repository.api.UserRepo;
 import ma.dentalSoft.service.api.ActeService;
@@ -126,10 +127,14 @@ public class ApplicationContext {
             ActeService acteService = (ActeService) Class.forName(requiredProperty(props, "service.acteService"))
                     .getDeclaredConstructor(ActeRepo.class)
                     .newInstance(acteRepo);
+            // Repo RDV partagé : module Consultation (RDVRepo) + module Rendez-vous (RDVRepository)
+            RDVRepo rdvRepo = instantiateRepo(Class.forName(requiredProperty(props, "dao.rdvDao")), connection);
             ConsultationService consultationService = (ConsultationService) Class.forName(
                             requiredProperty(props, "service.consultationService"))
-                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class)
-                    .newInstance(consultationRepo, ligneRepo, acteRepo);
+                    .getDeclaredConstructor(
+                            ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class,
+                            RDVRepo.class, Connection.class)
+                    .newInstance(consultationRepo, ligneRepo, acteRepo, rdvRepo, connection);
             ActeController acteController = (ActeController) Class.forName(
                             requiredProperty(props, "controller.acteController"))
                     .getDeclaredConstructor(ActeService.class)
@@ -140,11 +145,9 @@ public class ApplicationContext {
                     .newInstance(consultationService);
 
             // ---- Module Rendez-vous & Disponibilités (Omar) ----
-            var cRdvRepo = Class.forName(requiredProperty(props, "dao.rdvDao"));
             var cRdvService = Class.forName(requiredProperty(props, "service.rdvService"));
             var cRdvCtr = Class.forName(requiredProperty(props, "controller.rdvController"));
 
-            RDVRepository rdvRepo = instantiateRepo(cRdvRepo, connection);
             DisponibiliteService disponibiliteService = new DisponibiliteServiceImpl(rdvRepo);
             RDVService rdvService = (RDVService) cRdvService
                     .getDeclaredConstructor(RDVRepository.class, DisponibiliteService.class)
@@ -203,6 +206,7 @@ public class ApplicationContext {
             beansByClass.put(ConsultationService.class, consultationService);
             beansByClass.put(ActeController.class, acteController);
             beansByClass.put(ConsultationController.class, consultationController);
+            beansByClass.put(RDVRepo.class, rdvRepo);
             beansByClass.put(RDVRepository.class, rdvRepo);
             beansByClass.put(RDVService.class, rdvService);
             beansByClass.put(RDVController.class, rdvController);
