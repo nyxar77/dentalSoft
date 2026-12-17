@@ -3,12 +3,13 @@ package ma.dentalSoft.repository.api;
 import java.time.LocalDate;
 import java.util.List;
 import ma.dentalSoft.domain.RDV;
-import ma.dentalSoft.domain.StatutRDV;
 
-/** Contrat de persistance des rendez-vous (réutilisé depuis le module Personne 4). */
-public interface RDVRepo extends CrudRepo<RDV, Long> {
-
-    boolean updateStatut(Long idRdv, StatutRDV nouveauStatut);
+/**
+ * Contrat RDV étendu pour le module Consultation.
+ * Hérite du contrat de base {@link RDVRepository} (module Rendez-vous) et ajoute
+ * les requêtes nécessaires au démarrage d'une consultation.
+ */
+public interface RDVRepo extends RDVRepository {
 
     List<RDV> findByMedecin(Long idMedecin);
 

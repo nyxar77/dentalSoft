@@ -9,20 +9,25 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+
 import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.repository.api.ConsultationRepo;
 import ma.dentalSoft.repository.api.FactureRepo;
 import ma.dentalSoft.repository.api.LigneConsultationRepo;
-import ma.dentalSoft.repository.api.RDVRepo;
 import ma.dentalSoft.repository.api.MedicamentRepo;
 import ma.dentalSoft.repository.api.PatientRepo;
+import ma.dentalSoft.repository.api.RDVRepo;
+import ma.dentalSoft.repository.api.RDVRepository;
 import ma.dentalSoft.repository.api.UserRepo;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.ConsultationService;
+import ma.dentalSoft.service.api.DisponibiliteService;
 import ma.dentalSoft.service.api.FactureService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
+import ma.dentalSoft.service.api.RDVService;
 import ma.dentalSoft.service.api.UserService;
+import ma.dentalSoft.service.impl.DisponibiliteServiceImpl;
 import ma.dentalSoft.service.security.api.AuthService;
 import ma.dentalSoft.service.security.api.LoginFormValidator;
 import ma.dentalSoft.service.security.api.PasswordEncoder;
@@ -30,9 +35,11 @@ import ma.dentalSoft.service.shared.transaction.JdbcTransactionManager;
 import ma.dentalSoft.shared.consoleLog.ConsoleLogger;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
+import ma.dentalSoft.ui.controllers.DisponibiliteController;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.LoginController;
 import ma.dentalSoft.ui.controllers.PatientController;
+import ma.dentalSoft.ui.controllers.RDVController;
 import ma.dentalSoft.ui.controllers.UserController;
 
 /**
@@ -48,6 +55,7 @@ public class ApplicationContext {
 
     private final Map<Class<?>, Object> beansByClass = new HashMap<>();
     private final Map<String, Object> beans = new HashMap<>();
+
     private Connection connection;
     private String initializationError;
 
@@ -116,22 +124,39 @@ public class ApplicationContext {
                             requiredProperty(props, "dao.consultationDao"))
                     .getDeclaredConstructor(Connection.class, LigneConsultationRepo.class)
                     .newInstance(connection, ligneRepo);
-            RDVRepo rdvRepo = (RDVRepo) Class.forName(rdvRepoClassName)
-                    .getDeclaredConstructor(Connection.class)
-                    .newInstance(connection);
-            ActeService acteService = (ActeService) Class.forName(acteServiceClassName)
+            ActeService acteService = (ActeService) Class.forName(requiredProperty(props, "service.acteService"))
                     .getDeclaredConstructor(ActeRepo.class)
                     .newInstance(acteRepo);
-            ConsultationService consultationService = (ConsultationService) Class.forName(consultationServiceClassName)
-                    .getDeclaredConstructor(ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class, RDVRepo.class, Connection.class)
+            // Repo RDV partagé : module Consultation (RDVRepo) + module Rendez-vous (RDVRepository)
+            RDVRepo rdvRepo = instantiateRepo(Class.forName(requiredProperty(props, "dao.rdvDao")), connection);
+            ConsultationService consultationService = (ConsultationService) Class.forName(
+                            requiredProperty(props, "service.consultationService"))
+                    .getDeclaredConstructor(
+                            ConsultationRepo.class, LigneConsultationRepo.class, ActeRepo.class,
+                            RDVRepo.class, Connection.class)
                     .newInstance(consultationRepo, ligneRepo, acteRepo, rdvRepo, connection);
-            ActeController acteController = (ActeController) Class.forName(acteControllerClassName)
+            ActeController acteController = (ActeController) Class.forName(
+                            requiredProperty(props, "controller.acteController"))
                     .getDeclaredConstructor(ActeService.class)
                     .newInstance(acteService);
             ConsultationController consultationController = (ConsultationController) Class.forName(
                             requiredProperty(props, "controller.consultationController"))
                     .getDeclaredConstructor(ConsultationService.class)
                     .newInstance(consultationService);
+
+            // ---- Module Rendez-vous & Disponibilités (Omar) ----
+            var cRdvService = Class.forName(requiredProperty(props, "service.rdvService"));
+            var cRdvCtr = Class.forName(requiredProperty(props, "controller.rdvController"));
+
+            DisponibiliteService disponibiliteService = new DisponibiliteServiceImpl(rdvRepo);
+            RDVService rdvService = (RDVService) cRdvService
+                    .getDeclaredConstructor(RDVRepository.class, DisponibiliteService.class)
+                    .newInstance(rdvRepo, disponibiliteService);
+            RDVController rdvController = (RDVController) cRdvCtr
+                    .getDeclaredConstructor(RDVService.class)
+                    .newInstance(rdvService);
+            DisponibiliteController disponibiliteController =
+                    new DisponibiliteController(disponibiliteService);
 
             // ---- Module Médicaments (Personne 6) ----
             MedicamentRepo medicamentRepo = (MedicamentRepo) Class.forName(
@@ -160,6 +185,7 @@ public class ApplicationContext {
                     .getDeclaredConstructor(AuthService.class)
                     .newInstance(authService);
 
+            // ---- Enregistrement des beans ----
             beansByClass.put(Connection.class, connection);
             if (transactionManager != null) {
                 beansByClass.put(JdbcTransactionManager.class, transactionManager);
@@ -176,11 +202,16 @@ public class ApplicationContext {
             beansByClass.put(ActeRepo.class, acteRepo);
             beansByClass.put(LigneConsultationRepo.class, ligneRepo);
             beansByClass.put(ConsultationRepo.class, consultationRepo);
-            beansByClass.put(RDVRepo.class, rdvRepo);
             beansByClass.put(ActeService.class, acteService);
             beansByClass.put(ConsultationService.class, consultationService);
             beansByClass.put(ActeController.class, acteController);
             beansByClass.put(ConsultationController.class, consultationController);
+            beansByClass.put(RDVRepo.class, rdvRepo);
+            beansByClass.put(RDVRepository.class, rdvRepo);
+            beansByClass.put(RDVService.class, rdvService);
+            beansByClass.put(RDVController.class, rdvController);
+            beansByClass.put(DisponibiliteService.class, disponibiliteService);
+            beansByClass.put(DisponibiliteController.class, disponibiliteController);
             beansByClass.put(MedicamentRepo.class, medicamentRepo);
             beansByClass.put(MedicamentService.class, medicamentService);
             beansByClass.put(LoginFormValidator.class, loginFormValidator);
@@ -211,17 +242,15 @@ public class ApplicationContext {
         }
     }
 
-    private static PatientRepo instantiateRepo(Class<?> repoClass, Connection connection)
-            throws ReflectiveOperationException {
-        try {
-            return (PatientRepo) repoClass
-                    .getDeclaredConstructor(Connection.class)
-                    .newInstance(connection);
-        } catch (NoSuchMethodException ignored) {
-            return (PatientRepo) repoClass
-                    .getDeclaredConstructor()
-                    .newInstance();
-        }
+    @SuppressWarnings("unchecked")
+    private static <T> T instantiateRepo(
+            Class<?> repoClass,
+            Connection connection
+    ) throws ReflectiveOperationException {
+
+        return (T) repoClass
+                .getDeclaredConstructor(Connection.class)
+                .newInstance(connection);
     }
 
     public static ApplicationContext getInstance() {
@@ -320,6 +349,7 @@ public class ApplicationContext {
         if (connection == null) {
             return;
         }
+
         try {
             if (!connection.isClosed()) {
                 connection.close();
