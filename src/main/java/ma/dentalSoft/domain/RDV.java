@@ -33,4 +33,10 @@ public class RDV {
     private Long idMedecin;
 
     private Long idDm;
+
+    /**
+     * Résolu en lecture via la jointure dossier_medical (non persisté sur la table rdv).
+     * Utile pour démarrer une consultation à partir d'un rendez-vous.
+     */
+    private Long idPatient;
 }
