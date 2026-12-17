@@ -231,7 +231,7 @@ public class RDVRepoImpl implements RDVRepository {
         }
     }
 
-
+    // Vérifier si un médecin possède déjà un rendez-vous sur un créneau
     @Override
     public boolean existeRendezVousPourMedecin(
             Long idMedecin,
@@ -272,7 +272,7 @@ public class RDVRepoImpl implements RDVRepository {
         }
     }
 
-
+    // Vérifier les conflits en excluant le rendez-vous modifié
     @Override
     public boolean existeAutreRendezVousPourMedecin(
             Long idMedecin,
@@ -317,6 +317,143 @@ public class RDVRepoImpl implements RDVRepository {
         }
     }
 
+    // ==========================================
+    // GESTION DE L'AGENDA
+    // ==========================================
+
+    // 1. Récupérer les rendez-vous d'une date précise
+    @Override
+    public List<RDV> findByDate(LocalDate date) {
+
+        List<RDV> rendezVous = new ArrayList<>();
+
+        if (date == null) {
+            return rendezVous;
+        }
+
+        String sql = "SELECT " + SELECT_COLUMNS
+                + " FROM rdv WHERE date = ? "
+                + "ORDER BY date, heure";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(connection, sql, false, date);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                rendezVous.add(mapResultSet(resultSet));
+            }
+
+            return rendezVous;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la récupération des rendez-vous par date",
+                    e);
+        }
+    }
+
+    // 2. Récupérer les rendez-vous entre deux dates
+    @Override
+    public List<RDV> findByPeriod(
+            LocalDate dateDebut,
+            LocalDate dateFin) {
+
+        List<RDV> rendezVous = new ArrayList<>();
+
+        if (dateDebut == null || dateFin == null
+                || dateDebut.isAfter(dateFin)) {
+            return rendezVous;
+        }
+
+        String sql = "SELECT " + SELECT_COLUMNS
+                + " FROM rdv WHERE date BETWEEN ? AND ? "
+                + "ORDER BY date, heure";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection, sql, false, dateDebut, dateFin);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                rendezVous.add(mapResultSet(resultSet));
+            }
+
+            return rendezVous;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la récupération des rendez-vous par période",
+                    e);
+        }
+    }
+
+    // 3. Récupérer les rendez-vous d'un médecin
+    @Override
+    public List<RDV> findByMedecin(Long idMedecin) {
+
+        List<RDV> rendezVous = new ArrayList<>();
+
+        if (idMedecin == null) {
+            return rendezVous;
+        }
+
+        String sql = "SELECT " + SELECT_COLUMNS
+                + " FROM rdv WHERE id_medecin = ? "
+                + "ORDER BY date, heure";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection, sql, false, idMedecin);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                rendezVous.add(mapResultSet(resultSet));
+            }
+
+            return rendezVous;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la récupération des rendez-vous par médecin",
+                    e);
+        }
+    }
+
+    // 4. Récupérer les rendez-vous selon leur statut
+    @Override
+    public List<RDV> findByStatut(StatutRDV statut) {
+
+        List<RDV> rendezVous = new ArrayList<>();
+
+        if (statut == null) {
+            return rendezVous;
+        }
+
+        String sql = "SELECT " + SELECT_COLUMNS
+                + " FROM rdv WHERE statut = ? "
+                + "ORDER BY date, heure";
+
+        try (PreparedStatement statement =
+                     JdbcUtil.prepareStatement(
+                             connection, sql, false, statut.name());
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                rendezVous.add(mapResultSet(resultSet));
+            }
+
+            return rendezVous;
+
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la récupération des rendez-vous par statut",
+                    e);
+        }
+    }
+
+    // ==========================================
+    // MAPPING
+    // ==========================================
 
     private RDV mapResultSet(ResultSet resultSet) throws SQLException {
         RDV rdv = new RDV();

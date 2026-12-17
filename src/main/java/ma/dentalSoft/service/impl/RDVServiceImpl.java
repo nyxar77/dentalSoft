@@ -1,6 +1,7 @@
 
 package ma.dentalSoft.service.impl;
 
+import java.util.Comparator;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -229,4 +230,92 @@ public class RDVServiceImpl implements RDVService {
             rdv.setMotif(rdv.getMotif().trim());
         }
     }
+
+    @Override
+    public List<RDV> findByDate(LocalDate date) {
+
+        if (date == null) {
+            throw new IllegalArgumentException(
+                    "La date de l'agenda est obligatoire."
+            );
+        }
+
+        List<RDV> rendezVous = rdvRepository.findByDate(date);
+
+        rendezVous.sort(
+                Comparator.comparing(RDV::getHeure)
+        );
+
+        return rendezVous;
+    }
+
+    @Override
+    public List<RDV> findByPeriod(
+            LocalDate dateDebut,
+            LocalDate dateFin
+    ) {
+
+        if (dateDebut == null || dateFin == null) {
+            throw new IllegalArgumentException(
+                    "Les dates de début et de fin sont obligatoires."
+            );
+        }
+
+        if (dateDebut.isAfter(dateFin)) {
+            throw new IllegalArgumentException(
+                    "La date de début doit précéder la date de fin."
+            );
+        }
+
+        List<RDV> rendezVous =
+                rdvRepository.findByPeriod(dateDebut, dateFin);
+
+        rendezVous.sort(
+                Comparator.comparing(RDV::getDate)
+                        .thenComparing(RDV::getHeure)
+        );
+
+        return rendezVous;
+    }
+
+    @Override
+    public List<RDV> findByMedecin(Long idMedecin) {
+
+        if (idMedecin == null || idMedecin <= 0) {
+            throw new IllegalArgumentException(
+                    "L'identifiant du médecin est invalide."
+            );
+        }
+
+        List<RDV> rendezVous =
+                rdvRepository.findByMedecin(idMedecin);
+
+        rendezVous.sort(
+                Comparator.comparing(RDV::getDate)
+                        .thenComparing(RDV::getHeure)
+        );
+
+        return rendezVous;
+    }
+
+    @Override
+    public List<RDV> findByStatut(StatutRDV statut) {
+
+        if (statut == null) {
+            throw new IllegalArgumentException(
+                    "Le statut du rendez-vous est obligatoire."
+            );
+        }
+
+        List<RDV> rendezVous =
+                rdvRepository.findByStatut(statut);
+
+        rendezVous.sort(
+                Comparator.comparing(RDV::getDate)
+                        .thenComparing(RDV::getHeure)
+        );
+
+        return rendezVous;
+    }
+
 }
