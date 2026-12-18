@@ -39,7 +39,6 @@ import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.UserController;
 import ma.dentalSoft.ui.views.DentalSoftWorkspaceFrame;
 import ma.dentalSoft.ui.views.LoginUI;
-import ma.dentalSoft.ui.views.MedicamentView;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
@@ -48,6 +47,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import ma.dentalSoft.ui.views.MedicamentCatalogPanel;
+import javax.swing.JFrame;
 /**
  * End-to-end integration and launch test against MySQL + Swing UI.
  *
@@ -175,6 +176,7 @@ class ApplicationLaunchIntegrationTest {
         assertNotNull(ApplicationContext.getInstance().getBean(LoginController.class));
     }
 
+
     @Test
     @Order(3)
     void launchesSwingMedicamentUiCleanly() throws Exception {
@@ -183,33 +185,53 @@ class ApplicationLaunchIntegrationTest {
                 throw new AssertionError(
                         "Swing UI launch test requires an X11/Xvfb display in CI, but JVM is headless");
             }
-            Assumptions.assumeFalse(true, "Skipping Swing window instantiation in headless local shell");
+            Assumptions.assumeFalse(true,
+                    "Skipping Swing window instantiation in headless local shell");
         }
 
-        MedicamentService service = ApplicationContext.getInstance().getBean(MedicamentService.class);
+        MedicamentService service =
+                ApplicationContext.getInstance().getBean(MedicamentService.class);
+
         assertNotNull(service);
 
-        AtomicReference<MedicamentView> viewRef = new AtomicReference<>();
+        AtomicReference<MedicamentCatalogPanel> viewRef =
+                new AtomicReference<>();
+
+        AtomicReference<JFrame> frameRef = new AtomicReference<>();
+
         try {
             SwingUtilities.invokeAndWait(() -> {
-                MedicamentView view = new MedicamentView();
+                MedicamentCatalogPanel view = new MedicamentCatalogPanel();
+
                 new MedicamentController(view, service);
+
+                JFrame frame = new JFrame("Gestion des médicaments");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.pack();
+
                 viewRef.set(view);
+                frameRef.set(frame);
             });
 
-            MedicamentView view = viewRef.get();
+            MedicamentCatalogPanel view = viewRef.get();
+
             assertNotNull(view);
             assertEquals(
                     3,
                     view.getTable().getRowCount(),
-                    "MedicamentView table should populate the 3 seeded medicaments from MySQL");
+                    "MedicamentCatalogPanel table should populate the 3 seeded medicaments from MySQL"
+            );
+
         } finally {
-            MedicamentView view = viewRef.get();
-            if (view != null) {
-                SwingUtilities.invokeAndWait(view::dispose);
+            JFrame frame = frameRef.get();
+
+            if (frame != null) {
+                SwingUtilities.invokeAndWait(frame::dispose);
             }
         }
     }
+
 
     @Test
     @Order(4)

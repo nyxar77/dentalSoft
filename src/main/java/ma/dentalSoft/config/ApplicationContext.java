@@ -41,6 +41,8 @@ import ma.dentalSoft.ui.controllers.LoginController;
 import ma.dentalSoft.ui.controllers.PatientController;
 import ma.dentalSoft.ui.controllers.RDVController;
 import ma.dentalSoft.ui.controllers.UserController;
+import ma.dentalSoft.repository.api.OrdonnanceRepo;
+import ma.dentalSoft.service.api.OrdonnanceService;
 
 /**
  * Conteneur IoC (Factory / Singleton) qui instancie les composants par réflexion
@@ -168,6 +170,17 @@ public class ApplicationContext {
                     .getDeclaredConstructor(MedicamentRepo.class)
                     .newInstance(medicamentRepo);
 
+            OrdonnanceRepo ordonnanceRepo = (OrdonnanceRepo) Class.forName(
+                            requiredProperty(props, "dao.ordonnanceDao"))
+                    .getDeclaredConstructor(Connection.class)
+                    .newInstance(connection);
+
+            OrdonnanceService ordonnanceService = (OrdonnanceService) Class.forName(
+                            requiredProperty(props, "service.ordonnanceService"))
+                    .getDeclaredConstructor(OrdonnanceRepo.class)
+                    .newInstance(ordonnanceRepo);
+
+
             // ---- Module Authentification & Sécurité ----
             LoginFormValidator loginFormValidator = (LoginFormValidator) Class.forName(
                             requiredProperty(props, "service.loginFormValidator"))
@@ -190,6 +203,7 @@ public class ApplicationContext {
             if (transactionManager != null) {
                 beansByClass.put(JdbcTransactionManager.class, transactionManager);
             }
+
             beansByClass.put(PatientRepo.class, repo);
             beansByClass.put(PatientService.class, service);
             beansByClass.put(PatientController.class, controller);
@@ -214,6 +228,8 @@ public class ApplicationContext {
             beansByClass.put(DisponibiliteController.class, disponibiliteController);
             beansByClass.put(MedicamentRepo.class, medicamentRepo);
             beansByClass.put(MedicamentService.class, medicamentService);
+            beansByClass.put(OrdonnanceRepo.class, ordonnanceRepo);
+            beansByClass.put(OrdonnanceService.class, ordonnanceService);
             beansByClass.put(LoginFormValidator.class, loginFormValidator);
             beansByClass.put(PasswordEncoder.class, passwordEncoder);
             beansByClass.put(AuthService.class, authService);
