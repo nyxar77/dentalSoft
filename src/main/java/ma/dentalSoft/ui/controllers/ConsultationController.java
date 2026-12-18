@@ -40,6 +40,11 @@ public class ConsultationController {
         return consultationService.startFromRdv(request);
     }
 
+    /** Démarrage libre : la requête doit avoir idRdv == null (patient + médecin obligatoires). */
+    public ConsultationDetailsDto startWithoutRdv(Long idPatient, Long idMedecin, String noteMedecin) {
+        return start(new ConsultationStartRequest(null, idPatient, idMedecin, noteMedecin));
+    }
+
     public ConsultationDetailsDto startFromRdv(ConsultationStartRequest request) {
         return start(request);
     }
