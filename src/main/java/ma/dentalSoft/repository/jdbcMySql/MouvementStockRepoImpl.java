@@ -126,4 +126,68 @@ public class MouvementStockRepoImpl implements MouvementStockRepo {
             JdbcUtil.closeResource(statement);
         }
     }
+
+    @Override
+    public MouvementStock enregistrerMouvement(MouvementStock mouvement) {
+        if (mouvement == null) {
+            throw new IllegalArgumentException("Le mouvement à enregistrer ne peut pas être null");
+        }
+
+        // La connexion est partagée par toute l'application : on restaure toujours l'auto-commit.
+        var autoCommitInitial = true;
+        try {
+            autoCommitInitial = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+
+            mettreAJourStock(mouvement);
+            save(mouvement);
+
+            connection.commit();
+            return mouvement;
+
+        } catch (SQLException e) {
+            annulerTransaction();
+            throw JdbcUtil.dataAccessException("Erreur pendant l'enregistrement transactionnel du mouvement", e);
+        } catch (RuntimeException e) {
+            annulerTransaction();
+            throw e;
+        } finally {
+            try {
+                connection.setAutoCommit(autoCommitInitial);
+            } catch (SQLException e) {
+                System.err.println("Impossible de restaurer l'auto-commit : " + e.getMessage());
+            }
+        }
+    }
+
+    /** Applique l'effet du mouvement sur le stock ; refuse une sortie qui rendrait le stock négatif. */
+    private void mettreAJourStock(MouvementStock mouvement) throws SQLException {
+        var entree = mouvement.getType() == TypeMouvement.ENTREE;
+        var sql = entree
+                ? "UPDATE fournitures SET quantite_stock = quantite_stock + ? WHERE id = ?"
+                : "UPDATE fournitures SET quantite_stock = quantite_stock - ? WHERE id = ? AND quantite_stock >= ?";
+        Object[] parameters = entree
+                ? new Object[]{mouvement.getQuantite(), mouvement.getIdFourniture()}
+                : new Object[]{mouvement.getQuantite(), mouvement.getIdFourniture(), mouvement.getQuantite()};
+
+        PreparedStatement statement = null;
+        try {
+            statement = JdbcUtil.prepareStatement(connection, sql, false, parameters);
+            var affectedRows = statement.executeUpdate();
+            JdbcUtil.logAffectedRows("Mise à jour du stock", affectedRows);
+            if (affectedRows == 0) {
+                throw new RepositoryException("Fourniture introuvable ou stock insuffisant pour cette sortie");
+            }
+        } finally {
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    private void annulerTransaction() {
+        try {
+            connection.rollback();
+        } catch (SQLException e) {
+            System.err.println("Impossible d'annuler la transaction : " + e.getMessage());
+        }
+    }
 }
