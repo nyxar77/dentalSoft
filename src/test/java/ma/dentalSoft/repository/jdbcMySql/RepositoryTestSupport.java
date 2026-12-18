@@ -30,14 +30,14 @@ import org.junit.jupiter.api.BeforeEach;
  * <p>En CI ({@code DENTALSOFT_CI=true}) MySQL est obligatoire ; en local, les tests
  * sont ignorés si MySQL n'est pas joignable.</p>
  */
-abstract class RepositoryTestSupport {
+public abstract class RepositoryTestSupport {
 
     private static final AtomicLong SEQ = new AtomicLong();
 
     protected Connection connection;
 
     @BeforeAll
-    static void ensureSchemaPresent() {
+    protected static void ensureSchemaPresent() {
         try (Connection admin = DriverManager.getConnection(
                 withParams(setting("DENTALSOFT_DB_URL", "dataSource.url"),
                         "createDatabaseIfNotExist=true&allowMultiQueries=true"),
@@ -59,7 +59,7 @@ abstract class RepositoryTestSupport {
     }
 
     @BeforeEach
-    void openTransaction() {
+    protected void openTransaction() {
         try {
             connection = DriverManager.getConnection(
                     setting("DENTALSOFT_DB_URL", "dataSource.url"),
@@ -72,7 +72,7 @@ abstract class RepositoryTestSupport {
     }
 
     @AfterEach
-    void rollbackAndClose() throws SQLException {
+    protected void rollbackAndClose() throws SQLException {
         if (connection != null) {
             try {
                 connection.rollback();
