@@ -45,6 +45,7 @@ import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.UserService;
 import ma.dentalSoft.domain.Ordonnance;
+import ma.dentalSoft.domain.Prescription;
 import ma.dentalSoft.service.api.OrdonnanceService;
 import ma.dentalSoft.ui.controllers.OrdonnanceController;
 import ma.dentalSoft.ui.controllers.ActeController;
@@ -57,6 +58,11 @@ import ma.dentalSoft.ui.palette.charts.DonutChartPanel;
 import ma.dentalSoft.ui.palette.components.RoundedPanel;
 import ma.dentalSoft.ui.views.OrdonnanceView;
 import ma.dentalSoft.ui.views.MedicamentCatalogPanel;
+import ma.dentalSoft.domain.Certificat;
+import ma.dentalSoft.service.api.CertificatService;
+import ma.dentalSoft.ui.controllers.CertificatController;
+import ma.dentalSoft.service.api.PrescriptionService;
+import ma.dentalSoft.ui.controllers.PrescriptionController;
 import ma.dentalSoft.ui.palette.fields.CustomTextField;
 import ma.dentalSoft.ui.palette.layout.AppFooter;
 import ma.dentalSoft.ui.palette.layout.AppHeader;
@@ -155,6 +161,8 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
         items.add(new AppSidebar.NavItem("MEDICAMENTS", "Médicaments", Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
+        items.add(new AppSidebar.NavItem("PRESCRIPTIONS","Prescriptions",Theme.Symbol.PRESCRIPTION));
+        items.add(new AppSidebar.NavItem("CERTIFICATS","Certificats",Theme.Symbol.PRESCRIPTION));
         if (role == Role.ADMIN) {
             items.add(new AppSidebar.NavItem("USERS", "Utilisateurs", Theme.Symbol.USERS));
         }
@@ -169,6 +177,8 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
         contentPanel.add(buildUsersPanel(), "USERS");
         contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
+        contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
+        contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
     }
 
     // ==================== DASHBOARD ====================
@@ -427,6 +437,107 @@ public class DentalSoftWorkspaceFrame extends JFrame {
                 openCrudBtn
         );
     }
+
+    private JPanel buildCertificatsPanel() {
+        String[] columns = {
+                "ID", "Date", "Contenu", "Durée repos", "ID Consultation"
+        };
+
+        var model = readOnlyModel(columns);
+
+        var service = ApplicationContext.getInstance()
+                .getBean(CertificatService.class);
+
+        List<Certificat> certificats = safeList(() -> service.findAll());
+
+        for (Certificat c : certificats) {
+            model.addRow(new Object[]{
+                    c.getId(),
+                    c.getDate(),
+                    c.getContenu(),
+                    c.getDureeRepos(),
+                    c.getIdConsultation()
+            });
+        }
+
+        var openCrudBtn = Theme.actionButton(
+                "Gérer les certificats",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
+        openCrudBtn.addActionListener(e -> {
+            if (service != null) {
+                var view = new CertificatView();
+                new CertificatController(view, service);
+
+                JFrame frame = new JFrame("Gestion des certificats");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
+            }
+        });
+
+        return searchableTablePage(
+                "Gestion des certificats",
+                certificats.size() + " certificat(s) enregistré(s)",
+                "Rechercher un certificat...",
+                model,
+                -1,
+                openCrudBtn
+        );
+    }
+
+    private JPanel buildPrescriptionsPanel() {
+        String[] columns = {"ID", "Posologie", "ID Ordonnance", "ID Médicament"};
+        var model = readOnlyModel(columns);
+
+        var service = ApplicationContext.getInstance()
+                .getBean(PrescriptionService.class);
+
+        List<Prescription> prescriptions = safeList(() -> service.findAll());
+
+        for (Prescription p : prescriptions) {
+            model.addRow(new Object[]{
+                    p.getId(),
+                    p.getPosologie(),
+                    p.getIdOrdonnance(),
+                    p.getIdMedicament()
+            });
+        }
+
+        var openCrudBtn = Theme.actionButton(
+                "Gérer les prescriptions",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
+        openCrudBtn.addActionListener(e -> {
+            if (service != null) {
+                var view = new PrescriptionView();
+                new PrescriptionController(view, service);
+
+                JFrame frame = new JFrame("Gestion des prescriptions");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
+            }
+        });
+
+        return searchableTablePage(
+                "Gestion des prescriptions",
+                prescriptions.size() + " prescription(s) enregistrée(s)",
+                "Rechercher une prescription...",
+                model,
+                -1,
+                openCrudBtn
+        );
+    }
+
     // ==================== UTILISATEURS ====================
 
     private JPanel buildUsersPanel() {
