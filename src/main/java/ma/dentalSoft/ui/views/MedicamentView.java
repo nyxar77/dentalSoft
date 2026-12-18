@@ -115,12 +115,6 @@ public class MedicamentView extends JFrame {
         }
     }
 
-    public void remplirChamps(String nom, String fournisseur, String prixEstime) {
-        txtNom.setText(nom != null ? nom : "");
-        txtFournisseur.setText(fournisseur != null ? fournisseur : "");
-        txtPrixEstime.setText(prixEstime != null ? prixEstime : "");
-    }
-
     public void viderChamps() {
         txtNom.setText("");
         txtFournisseur.setText("");
