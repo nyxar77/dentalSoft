@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.GraphicsEnvironment;
@@ -11,11 +12,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDate;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
@@ -23,8 +25,8 @@ import ma.dentalSoft.config.ApplicationContext;
 import ma.dentalSoft.domain.Patient;
 import ma.dentalSoft.domain.StatutFacture;
 import ma.dentalSoft.dto.ConsultationStartRequest;
-import ma.dentalSoft.dto.FactureCreateDTO;
 import ma.dentalSoft.dto.LigneConsultationRequest;
+import ma.dentalSoft.dto.PaiementDTO;
 import ma.dentalSoft.dto.security.AuthRequest;
 import ma.dentalSoft.service.api.ConsultationService;
 import ma.dentalSoft.service.api.MedicamentService;
@@ -139,18 +141,47 @@ class ApplicationLaunchIntegrationTest {
                 new LigneConsultationRequest(3L, 11, null, 2));
         assertEquals(new BigDecimal("400.00"), consultWithLine.montantTotal());
 
-        // 4. Facturation module (linked to the created consultation)
+        // 4. Facturation, Paiements, Caisse & Export PDF (Sprint 2 — linked to the created consultation)
         FactureController factureController = ctx.getBean(FactureController.class);
         assertNotNull(factureController);
-        var facture = factureController.creerFacture(
-                new FactureCreateDTO(
-                        startedConsult.idConsultation(),
-                        consultWithLine.montantTotal(),
-                        LocalDate.now()));
+        var facture = factureController.genererFactureDepuisConsultation(startedConsult.idConsultation());
         var loadedFacture = factureController.consulterFacture(facture.getId());
         assertNotNull(loadedFacture);
         assertEquals(StatutFacture.NON_PAYEE, loadedFacture.getStatut());
+        assertEquals(new BigDecimal("400.00"), loadedFacture.getMontantTotal());
         assertEquals(new BigDecimal("400.00"), loadedFacture.getResteAPayer());
+
+        // Paiement partiel transactionnel (150.00 -> PARTIELLE, reste 250.00)
+        var partialFacture = factureController.enregistrerPaiement(
+                new PaiementDTO(facture.getId(), new BigDecimal("150.00")));
+        assertEquals(StatutFacture.PARTIELLE, partialFacture.getStatut());
+        assertEquals(new BigDecimal("250.00"), partialFacture.getResteAPayer());
+
+        // Refus d'un sur-paiement (300 > 250) avec rollback propre
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> factureController.enregistrerPaiement(
+                        new PaiementDTO(facture.getId(), new BigDecimal("300.00"))));
+        assertEquals(new BigDecimal("150.00"),
+                factureController.consulterFacture(facture.getId()).getMontantPaye());
+
+        // Solde complet (250.00 -> PAYEE, reste 0.00) + synthèse caisse
+        var paidFacture = factureController.enregistrerPaiement(
+                new PaiementDTO(facture.getId(), new BigDecimal("250.00")));
+        assertEquals(StatutFacture.PAYEE, paidFacture.getStatut());
+        assertEquals(new BigDecimal("0.00"), paidFacture.getResteAPayer());
+
+        var caisse = factureController.calculerResumeCaisse();
+        assertEquals(1, caisse.nombrePayees());
+        assertEquals(new BigDecimal("400.00"), caisse.totalEncaisse());
+
+        Path tempPdf = Files.createTempFile("dentalsoft-facture-e2e-", ".pdf");
+        try {
+            Path exported = factureController.exporterFacturePdf(facture.getId(), tempPdf);
+            assertTrue(Files.isRegularFile(exported) && Files.size(exported) > 500);
+        } finally {
+            Files.deleteIfExists(tempPdf);
+        }
 
         // 5. Medicaments module
         MedicamentService medicamentService = ctx.getBean(MedicamentService.class);
