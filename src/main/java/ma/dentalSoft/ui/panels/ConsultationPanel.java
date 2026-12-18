@@ -1,68 +1,102 @@
 package ma.dentalSoft.ui.panels;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import ma.dentalSoft.domain.StatutConsultation;
 import ma.dentalSoft.dto.ActeSummaryDto;
 import ma.dentalSoft.dto.ConsultationDetailsDto;
-import ma.dentalSoft.dto.ConsultationStartRequest;
+import ma.dentalSoft.dto.ConsultationSummaryDto;
+import ma.dentalSoft.dto.ConsultationUpdateRequest;
 import ma.dentalSoft.dto.LigneConsultationDto;
 import ma.dentalSoft.dto.LigneConsultationRequest;
 import ma.dentalSoft.dto.RdvDisponibleDto;
-import ma.dentalSoft.exceptions.ServiceException;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
+import ma.dentalSoft.ui.models.ConsultationSummaryTableModel;
 import ma.dentalSoft.ui.models.LigneConsultationTableModel;
 import ma.dentalSoft.ui.models.RdvDisponibleTableModel;
 
 /**
- * Panneau Consultation :
- * - liste des RDV disponibles → démarrer depuis un RDV
- * - ou démarrer sans RDV
- * - lignes d'actes, clôture (RDV → TERMINE), annulation
+ * Panneau Consultation (Médecin).
+ * <ul>
+ *   <li>Démarrer depuis un RDV disponible ou sans RDV.</li>
+ *   <li>Saisir la note, ajouter / supprimer des lignes d'actes (dent FDI, quantité, prix).</li>
+ *   <li>Clôturer (RDV lié → TERMINE) ou annuler, toujours après confirmation.</li>
+ *   <li>Ouvrir une consultation existante : clôturée ou annulée = lecture seule.</li>
+ * </ul>
+ * Les boutons sont activés / désactivés selon le statut ; le total est la somme de prixPatient × quantité.
  */
 public class ConsultationPanel extends JPanel {
 
-    private final ConsultationController consultationController;
-    private final ActeController acteController;
+    private static final Color OK_COLOR = new Color(16, 185, 129);
+    private static final Color KO_COLOR = new Color(220, 38, 38);
+    private static final Color WARN_COLOR = new Color(245, 158, 11);
+    private static final String FILTER_ALL = "Tous les statuts";
 
+    private final transient ConsultationController consultationController;
+    private final transient ActeController acteController;
+
+    // En-tête consultation
     private final JTextField txtIdPatient = new JTextField(8);
     private final JTextField txtIdMedecin = new JTextField(8);
     private final JTextArea txtNote = new JTextArea(3, 30);
-    private final JLabel lblStatut = new JLabel("—");
     private final JLabel lblIdConsultation = new JLabel("—");
     private final JLabel lblIdRdv = new JLabel("—");
-    private final JLabel lblMontant = new JLabel("0.00");
+    private final JLabel lblStatut = new JLabel("Aucune consultation");
+    private final JLabel lblTotal = new JLabel(PanelSupport.formatMoney(BigDecimal.ZERO));
+    private final JLabel lblMessage = new JLabel(" ");
 
+    // Formulaire de ligne
     private final JComboBox<ActeSummaryDto> cmbActes = new JComboBox<>();
     private final JTextField txtNumDent = new JTextField(4);
     private final JTextField txtQuantite = new JTextField("1", 4);
     private final JTextField txtPrixPatient = new JTextField(8);
+    private final JButton btnAddLigne = new JButton("Ajouter la ligne");
+    private final JButton btnRemoveLigne = new JButton("Supprimer la ligne");
 
+    // Actions
+    private final JButton btnStartLibre = new JButton("Démarrer sans RDV");
+    private final JButton btnSaveNote = new JButton("Enregistrer la note");
+    private final JButton btnTerminer = new JButton("Clôturer");
+    private final JButton btnAnnuler = new JButton("Annuler la consultation");
+    private final JButton btnNouvelle = new JButton("Nouvelle consultation");
+    private final JButton btnStartFromRdv = new JButton("Démarrer depuis ce RDV");
+
+    // Tables
     private final LigneConsultationTableModel ligneModel = new LigneConsultationTableModel();
     private final JTable tableLignes = new JTable(ligneModel);
-
     private final RdvDisponibleTableModel rdvModel = new RdvDisponibleTableModel();
     private final JTable tableRdv = new JTable(rdvModel);
+    private final ConsultationSummaryTableModel historyModel = new ConsultationSummaryTableModel();
+    private final JTable tableHistory = new JTable(historyModel);
+    private final JComboBox<Object> cmbFiltreStatut = new JComboBox<>();
 
-    private Long currentConsultationId;
-    private Long selectedRdvId;
+    /** null = aucune consultation chargée. */
+    private ConsultationDetailsDto current;
 
     public ConsultationPanel(ConsultationController consultationController, ActeController acteController) {
         this.consultationController = consultationController;
@@ -70,44 +104,64 @@ public class ConsultationPanel extends JPanel {
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setOpaque(false);
+
+        configureTables();
 
         JSplitPane split = new JSplitPane(
-                JSplitPane.VERTICAL_SPLIT,
-                buildRdvPanel(),
-                buildConsultationArea());
-        split.setResizeWeight(0.35);
+                JSplitPane.VERTICAL_SPLIT, buildTopTabs(), buildConsultationArea());
+        split.setResizeWeight(0.33);
+        split.setOpaque(false);
         add(split, BorderLayout.CENTER);
 
+        wireActions();
         reloadActes();
         reloadRdvList();
+        reloadHistory();
+        applyState();
+    }
+
+    // ------------------------------------------------------------------ UI
+
+    private void configureTables() {
+        for (JTable t : List.of(tableRdv, tableHistory, tableLignes)) {
+            t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            t.setRowHeight(26);
+            t.setFillsViewportHeight(true);
+            PanelSupport.installMoneyRenderer(t);
+        }
+        for (var item : new Object[]{FILTER_ALL, StatutConsultation.EN_COURS,
+                StatutConsultation.TERMINEE, StatutConsultation.ANNULEE}) {
+            cmbFiltreStatut.addItem(item);
+        }
+        cmbActes.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index, boolean selected, boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                if (value instanceof ActeSummaryDto a) {
+                    setText(a.code() + " — " + a.libelle() + " (" + PanelSupport.formatMoney(a.prixDeBase()) + ")");
+                }
+                return this;
+            }
+        });
+    }
+
+    private JTabbedPane buildTopTabs() {
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Rendez-vous disponibles", buildRdvPanel());
+        tabs.addTab("Historique des consultations", buildHistoryPanel());
+        return tabs;
     }
 
     private JPanel buildRdvPanel() {
         JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Rendez-vous disponibles (démarrer une consultation)"));
-
-        tableRdv.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tableRdv.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                RdvDisponibleDto rdv = rdvModel.getAt(tableRdv.getSelectedRow());
-                if (rdv != null) {
-                    selectedRdvId = rdv.idRdv();
-                    if (rdv.idPatient() != null) {
-                        txtIdPatient.setText(String.valueOf(rdv.idPatient()));
-                    }
-                    if (rdv.idMedecin() != null) {
-                        txtIdMedecin.setText(String.valueOf(rdv.idMedecin()));
-                    }
-                    lblIdRdv.setText(String.valueOf(rdv.idRdv()));
-                }
-            }
-        });
+        panel.setOpaque(false);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        buttons.setOpaque(false);
         JButton btnRefresh = new JButton("Actualiser RDV");
-        JButton btnStartFromRdv = new JButton("Démarrer depuis ce RDV");
         btnRefresh.addActionListener(e -> reloadRdvList());
-        btnStartFromRdv.addActionListener(e -> startFromSelectedRdv());
         buttons.add(btnRefresh);
         buttons.add(btnStartFromRdv);
 
@@ -116,18 +170,51 @@ public class ConsultationPanel extends JPanel {
         return panel;
     }
 
+    private JPanel buildHistoryPanel() {
+        JPanel panel = new JPanel(new BorderLayout(4, 4));
+        panel.setOpaque(false);
+
+        JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        filters.setOpaque(false);
+        JButton btnRefresh = new JButton("Actualiser");
+        JButton btnOpen = new JButton("Ouvrir");
+        filters.add(new JLabel("Statut :"));
+        filters.add(cmbFiltreStatut);
+        filters.add(new JLabel("(médecin : champ ID Médecin ci-dessous, si renseigné)"));
+        filters.add(btnRefresh);
+        filters.add(btnOpen);
+
+        cmbFiltreStatut.addActionListener(e -> reloadHistory());
+        btnRefresh.addActionListener(e -> reloadHistory());
+        btnOpen.addActionListener(e -> openSelectedFromHistory());
+        tableHistory.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    openSelectedFromHistory();
+                }
+            }
+        });
+
+        panel.add(filters, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tableHistory), BorderLayout.CENTER);
+        return panel;
+    }
+
     private JPanel buildConsultationArea() {
         JPanel area = new JPanel(new BorderLayout(8, 8));
+        area.setOpaque(false);
         area.add(buildHeader(), BorderLayout.NORTH);
         area.add(new JScrollPane(tableLignes), BorderLayout.CENTER);
         area.add(buildLigneForm(), BorderLayout.EAST);
-        area.add(buildActions(), BorderLayout.SOUTH);
+        area.add(buildBottom(), BorderLayout.SOUTH);
         return area;
     }
 
     private JPanel buildHeader() {
         JPanel header = new JPanel(new GridBagLayout());
-        header.setBorder(BorderFactory.createTitledBorder("Consultation en cours"));
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createTitledBorder("Consultation"));
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 4, 4, 4);
         c.anchor = GridBagConstraints.WEST;
@@ -142,21 +229,24 @@ public class ConsultationPanel extends JPanel {
         c.gridx = 2; header.add(new JLabel("ID RDV :"), c);
         c.gridx = 3; header.add(lblIdRdv, c);
 
+        lblStatut.setFont(lblStatut.getFont().deriveFont(Font.BOLD));
+        lblTotal.setFont(lblTotal.getFont().deriveFont(Font.BOLD, lblTotal.getFont().getSize2D() + 2f));
         c.gridx = 0; c.gridy = 2; header.add(new JLabel("Statut :"), c);
         c.gridx = 1; header.add(lblStatut, c);
-        c.gridx = 2; header.add(new JLabel("Montant :"), c);
-        c.gridx = 3; header.add(lblMontant, c);
+        c.gridx = 2; header.add(new JLabel("Total :"), c);
+        c.gridx = 3; header.add(lblTotal, c);
 
-        c.gridx = 0; c.gridy = 3; header.add(new JLabel("Note médecin :"), c);
-        c.gridx = 1; c.gridwidth = 3; c.fill = GridBagConstraints.HORIZONTAL;
         txtNote.setLineWrap(true);
+        txtNote.setWrapStyleWord(true);
+        c.gridx = 0; c.gridy = 3; header.add(new JLabel("Note médecin :"), c);
+        c.gridx = 1; c.gridwidth = 3; c.fill = GridBagConstraints.HORIZONTAL; c.weightx = 1;
         header.add(new JScrollPane(txtNote), c);
-
         return header;
     }
 
     private JPanel buildLigneForm() {
         JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
         form.setBorder(BorderFactory.createTitledBorder("Ligne d'acte"));
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 4, 4, 4);
@@ -167,7 +257,7 @@ public class ConsultationPanel extends JPanel {
         c.gridx = 0; c.gridy = row; form.add(new JLabel("Acte :"), c);
         c.gridx = 1; form.add(cmbActes, c);
         row++;
-        c.gridx = 0; c.gridy = row; form.add(new JLabel("Dent (FDI) :"), c);
+        c.gridx = 0; c.gridy = row; form.add(new JLabel("Dent (FDI 11–48) :"), c);
         c.gridx = 1; form.add(txtNumDent, c);
         row++;
         c.gridx = 0; c.gridy = row; form.add(new JLabel("Quantité :"), c);
@@ -176,121 +266,211 @@ public class ConsultationPanel extends JPanel {
         c.gridx = 0; c.gridy = row; form.add(new JLabel("Prix patient :"), c);
         c.gridx = 1; form.add(txtPrixPatient, c);
         row++;
-        c.gridx = 0; c.gridy = row; c.gridwidth = 2;
-        JButton btnAdd = new JButton("Ajouter la ligne");
-        btnAdd.addActionListener(e -> addLigne());
-        form.add(btnAdd, c);
+        c.gridx = 0; c.gridy = row; c.gridwidth = 2; form.add(btnAddLigne, c);
         row++;
-        c.gridy = row;
-        JButton btnRemove = new JButton("Supprimer la ligne");
-        btnRemove.addActionListener(e -> removeSelectedLigne());
-        form.add(btnRemove, c);
+        c.gridy = row; form.add(btnRemoveLigne, c);
 
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setOpaque(false);
+        wrapper.add(form, BorderLayout.NORTH);
+        return wrapper;
+    }
+
+    private JPanel buildBottom() {
+        JPanel bottom = new JPanel(new BorderLayout(4, 4));
+        bottom.setOpaque(false);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        actions.setOpaque(false);
+        JButton btnReloadActes = new JButton("Recharger actes");
+        btnReloadActes.addActionListener(e -> reloadActes());
+        actions.add(btnStartLibre);
+        actions.add(btnSaveNote);
+        actions.add(btnTerminer);
+        actions.add(btnAnnuler);
+        actions.add(btnNouvelle);
+        actions.add(btnReloadActes);
+
+        bottom.add(actions, BorderLayout.NORTH);
+        bottom.add(lblMessage, BorderLayout.SOUTH);
+        return bottom;
+    }
+
+    private void wireActions() {
+        tableRdv.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                onRdvSelected();
+            }
+        });
         cmbActes.addActionListener(e -> {
-            Object selected = cmbActes.getSelectedItem();
-            if (selected instanceof ActeSummaryDto a
-                    && a.prixDeBase() != null
-                    && txtPrixPatient.getText().isBlank()) {
+            if (cmbActes.getSelectedItem() instanceof ActeSummaryDto a && a.prixDeBase() != null) {
                 txtPrixPatient.setText(a.prixDeBase().toPlainString());
             }
         });
 
-        cmbActes.setRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            JLabel label = new JLabel();
-            if (value instanceof ActeSummaryDto) {
-                ActeSummaryDto a = (ActeSummaryDto) value;
-                label.setText(a.code() + " — " + a.libelle() + " (" + a.prixDeBase() + ")");
-            }
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-
-        return form;
-    }
-
-    private JPanel buildActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnStartLibre = new JButton("Démarrer sans RDV");
-        JButton btnTerminer = new JButton("Clôturer");
-        JButton btnAnnuler = new JButton("Annuler");
-        JButton btnRefreshActes = new JButton("Recharger actes");
-
+        btnStartFromRdv.addActionListener(e -> startFromSelectedRdv());
         btnStartLibre.addActionListener(e -> startWithoutRdv());
+        btnSaveNote.addActionListener(e -> saveNote());
+        btnAddLigne.addActionListener(e -> addLigne());
+        btnRemoveLigne.addActionListener(e -> removeSelectedLigne());
         btnTerminer.addActionListener(e -> terminer());
         btnAnnuler.addActionListener(e -> annuler());
-        btnRefreshActes.addActionListener(e -> reloadActes());
-
-        actions.add(btnStartLibre);
-        actions.add(btnTerminer);
-        actions.add(btnAnnuler);
-        actions.add(btnRefreshActes);
-        return actions;
+        btnNouvelle.addActionListener(e -> resetForNew());
+        tableLignes.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                applyState();
+            }
+        });
     }
+
+    // ------------------------------------------------------- Chargements
 
     private void reloadRdvList() {
         try {
-            Long idMedecin = parseLongOptional(txtIdMedecin.getText());
-            List<RdvDisponibleDto> list = consultationController.listRdvDisponibles(idMedecin);
-            rdvModel.setRows(list);
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            rdvModel.setRows(consultationController.listRdvDisponibles(
+                    PanelSupport.parseLongOptional(txtIdMedecin.getText())));
+            applyState();
+        } catch (RuntimeException ex) {
+            showFailure(ex);
+        }
+    }
+
+    private void reloadHistory() {
+        try {
+            Long idMedecin = PanelSupport.parseLongOptional(txtIdMedecin.getText());
+            Object filtre = cmbFiltreStatut.getSelectedItem();
+            List<ConsultationSummaryDto> rows;
+            if (filtre instanceof StatutConsultation statut) {
+                rows = consultationController.listByStatut(statut);
+                if (idMedecin != null) {
+                    rows = rows.stream().filter(c -> idMedecin.equals(c.idMedecin())).toList();
+                }
+            } else if (idMedecin != null) {
+                rows = consultationController.listByMedecin(idMedecin);
+            } else {
+                rows = new java.util.ArrayList<>();
+                for (StatutConsultation s : StatutConsultation.values()) {
+                    rows.addAll(consultationController.listByStatut(s));
+                }
+                rows.sort(java.util.Comparator.comparing(
+                        ConsultationSummaryDto::idConsultation,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+            }
+            historyModel.setRows(rows);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
     }
 
     private void reloadActes() {
         try {
+            Object previous = cmbActes.getSelectedItem();
             cmbActes.removeAllItems();
-            List<ActeSummaryDto> actifs = acteController.listActifs();
-            for (ActeSummaryDto a : actifs) {
+            for (ActeSummaryDto a : acteController.listActifs()) {
                 cmbActes.addItem(a);
             }
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            if (previous instanceof ActeSummaryDto p) {
+                for (int i = 0; i < cmbActes.getItemCount(); i++) {
+                    if (p.idActe().equals(cmbActes.getItemAt(i).idActe())) {
+                        cmbActes.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
+    }
+
+    /** Rafraîchit toutes les listes après une action sur une consultation. */
+    private void refreshLists() {
+        reloadRdvList();
+        reloadHistory();
+    }
+
+    // ---------------------------------------------------------- Démarrage
+
+    private void onRdvSelected() {
+        RdvDisponibleDto rdv = rdvModel.getAt(tableRdv.getSelectedRow());
+        if (rdv == null || current != null) {
+            return;
+        }
+        if (rdv.idPatient() != null) {
+            txtIdPatient.setText(String.valueOf(rdv.idPatient()));
+        }
+        if (rdv.idMedecin() != null) {
+            txtIdMedecin.setText(String.valueOf(rdv.idMedecin()));
+        }
+        lblIdRdv.setText(String.valueOf(rdv.idRdv()));
+        applyState();
     }
 
     private void startFromSelectedRdv() {
         RdvDisponibleDto rdv = rdvModel.getAt(tableRdv.getSelectedRow());
         if (rdv == null) {
-            showError("Sélectionnez un rendez-vous dans la liste");
+            PanelSupport.showWarning(this, "Sélectionnez un rendez-vous dans la liste");
             return;
         }
         try {
-            String note = txtNote.getText().trim();
-            ConsultationDetailsDto started = consultationController.start(
-                    new ConsultationStartRequest(
-                            rdv.idRdv(),
-                            rdv.idPatient(),
-                            rdv.idMedecin(),
-                            note.isEmpty() ? null : note));
-            bindConsultation(started);
-            reloadRdvList();
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            ConsultationDetailsDto started = consultationController.startFromRdv(
+                    new ma.dentalSoft.dto.ConsultationStartRequest(
+                            rdv.idRdv(), rdv.idPatient(), rdv.idMedecin(), currentNoteOrNull()));
+            bind(started);
+            refreshLists();
+            setMessage("Consultation #" + started.idConsultation() + " démarrée depuis le RDV #" + rdv.idRdv(), true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
     }
 
     private void startWithoutRdv() {
         try {
-            Long idPatient = parseLongRequired(txtIdPatient.getText(), "patient");
-            Long idMedecin = parseLongRequired(txtIdMedecin.getText(), "médecin");
-            String note = txtNote.getText().trim();
-
-            ConsultationDetailsDto started = consultationController.start(
-                    new ConsultationStartRequest(null, idPatient, idMedecin, note.isEmpty() ? null : note));
-            bindConsultation(started);
-        } catch (ServiceException | IllegalArgumentException ex) {
-            showError(ex.getMessage());
+            Long idPatient = PanelSupport.parseLongRequired(txtIdPatient.getText(), "patient");
+            Long idMedecin = PanelSupport.parseLongRequired(txtIdMedecin.getText(), "médecin");
+            ConsultationDetailsDto started =
+                    consultationController.startWithoutRdv(idPatient, idMedecin, currentNoteOrNull());
+            bind(started);
+            refreshLists();
+            setMessage("Consultation #" + started.idConsultation() + " démarrée sans RDV", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
     }
 
+    private void openSelectedFromHistory() {
+        ConsultationSummaryDto row = historyModel.getAt(tableHistory.getSelectedRow());
+        if (row == null) {
+            PanelSupport.showWarning(this, "Sélectionnez une consultation dans l'historique");
+            return;
+        }
+        try {
+            bind(consultationController.getById(row.idConsultation()));
+            setMessage("Consultation #" + row.idConsultation() + " chargée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
+        }
+    }
+
+    private void resetForNew() {
+        current = null;
+        txtIdPatient.setText("");
+        txtIdMedecin.setText("");
+        txtNote.setText("");
+        lblIdConsultation.setText("—");
+        lblIdRdv.setText("—");
+        lblTotal.setText(PanelSupport.formatMoney(BigDecimal.ZERO));
+        ligneModel.setRows(List.of());
+        tableRdv.clearSelection();
+        clearLigneForm();
+        setMessage(" ", true);
+        applyState();
+    }
+
+    // -------------------------------------------------------------- Lignes
+
     private void addLigne() {
-        if (currentConsultationId == null) {
-            showError("Démarrez d'abord une consultation");
+        if (!isEnCours()) {
+            PanelSupport.showWarning(this, "Démarrez d'abord une consultation en cours");
             return;
         }
         try {
@@ -298,139 +478,212 @@ public class ConsultationPanel extends JPanel {
             if (acte == null) {
                 throw new IllegalArgumentException("Sélectionnez un acte");
             }
-            Integer numDent = parseIntegerOptional(txtNumDent.getText(), "numéro de dent");
-            Integer quantite = parseIntegerOptional(txtQuantite.getText(), "quantité");
-            BigDecimal prix = parseDecimalOptional(txtPrixPatient.getText(), "prix patient");
+            Integer numDent = PanelSupport.parseIntegerOptional(txtNumDent.getText(), "numéro de dent");
+            Integer quantite = PanelSupport.parseIntegerOptional(txtQuantite.getText(), "quantité");
+            BigDecimal prix = PanelSupport.parseDecimalOptional(txtPrixPatient.getText(), "prix patient");
 
             ConsultationDetailsDto updated = consultationController.addLigne(
-                    currentConsultationId,
+                    current.idConsultation(),
                     new LigneConsultationRequest(acte.idActe(), numDent, prix, quantite));
-            bindConsultation(updated);
-            txtNumDent.setText("");
-            txtQuantite.setText("1");
-            txtPrixPatient.setText("");
-        } catch (ServiceException | IllegalArgumentException ex) {
-            showError(ex.getMessage());
+            bind(updated);
+            clearLigneForm();
+            refreshLists();
+            setMessage("Ligne « " + acte.code() + " » ajoutée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
     }
 
     private void removeSelectedLigne() {
-        if (currentConsultationId == null) {
-            showError("Aucune consultation en cours");
+        if (!isEnCours()) {
             return;
         }
         LigneConsultationDto ligne = ligneModel.getAt(tableLignes.getSelectedRow());
         if (ligne == null) {
-            showError("Sélectionnez une ligne à supprimer");
+            PanelSupport.showWarning(this, "Sélectionnez une ligne à supprimer");
+            return;
+        }
+        if (!PanelSupport.confirm(this,
+                "Supprimer la ligne « " + ligne.codeActe() + " » de la consultation ?",
+                "Confirmer la suppression")) {
             return;
         }
         try {
-            ConsultationDetailsDto updated =
-                    consultationController.removeLigne(currentConsultationId, ligne.idLigne());
-            bindConsultation(updated);
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            bind(consultationController.removeLigne(current.idConsultation(), ligne.idLigne()));
+            refreshLists();
+            setMessage("Ligne supprimée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
+        }
+    }
+
+    private void clearLigneForm() {
+        txtNumDent.setText("");
+        txtQuantite.setText("1");
+        if (cmbActes.getSelectedItem() instanceof ActeSummaryDto a && a.prixDeBase() != null) {
+            txtPrixPatient.setText(a.prixDeBase().toPlainString());
+        } else {
+            txtPrixPatient.setText("");
+        }
+    }
+
+    // ----------------------------------------------- Note, clôture, annulation
+
+    private void saveNote() {
+        if (!isEnCours()) {
+            return;
+        }
+        try {
+            // lignes = null : seule la note est modifiée, les lignes restent intactes
+            bind(consultationController.update(
+                    new ConsultationUpdateRequest(current.idConsultation(), txtNote.getText().trim(), null)));
+            refreshLists();
+            setMessage("Note enregistrée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
         }
     }
 
     private void terminer() {
-        if (currentConsultationId == null) {
-            showError("Aucune consultation en cours");
+        if (!isEnCours()) {
+            return;
+        }
+        String message = "Clôturer la consultation #" + current.idConsultation() + " ?\n"
+                + "Total : " + PanelSupport.formatMoney(computeTotal(current.lignes())) + "\n"
+                + "Elle ne pourra plus être modifiée"
+                + (current.idRdv() != null ? " et le RDV lié passera à TERMINE." : ".");
+        if (!PanelSupport.confirm(this, message, "Confirmer la clôture")) {
             return;
         }
         try {
-            bindConsultation(consultationController.terminer(currentConsultationId));
-            reloadRdvList();
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            // La note saisie est enregistrée avant la clôture, sinon elle serait perdue.
+            consultationController.update(
+                    new ConsultationUpdateRequest(current.idConsultation(), txtNote.getText().trim(), null));
+            ConsultationDetailsDto done = consultationController.terminer(current.idConsultation());
+            bind(done);
+            refreshLists();
+            setMessage("Consultation #" + done.idConsultation() + " clôturée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
+            reloadCurrentQuietly();
         }
     }
 
     private void annuler() {
-        if (currentConsultationId == null) {
-            showError("Aucune consultation en cours");
+        if (!isEnCours()) {
             return;
         }
-        int confirm = JOptionPane.showConfirmDialog(
-                this,
-                "Annuler cette consultation ?",
-                "Confirmation",
-                JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) {
+        if (!PanelSupport.confirm(this,
+                "Annuler la consultation #" + current.idConsultation() + " ?\n"
+                        + "Elle passera en lecture seule.",
+                "Confirmer l'annulation")) {
             return;
         }
         try {
-            bindConsultation(consultationController.annuler(currentConsultationId));
-            reloadRdvList();
-        } catch (ServiceException ex) {
-            showError(ex.getMessage());
+            ConsultationDetailsDto done = consultationController.annuler(current.idConsultation());
+            bind(done);
+            refreshLists();
+            setMessage("Consultation #" + done.idConsultation() + " annulée", true);
+        } catch (RuntimeException ex) {
+            showFailure(ex);
+            reloadCurrentQuietly();
         }
     }
 
-    private void bindConsultation(ConsultationDetailsDto details) {
-        currentConsultationId = details.idConsultation();
-        selectedRdvId = details.idRdv();
+    /** Resynchronise l'affichage avec la base après une erreur (ex. statut modifié ailleurs). */
+    private void reloadCurrentQuietly() {
+        if (current == null) {
+            return;
+        }
+        try {
+            bind(consultationController.getById(current.idConsultation()));
+        } catch (RuntimeException ignored) {
+            // l'erreur initiale est déjà affichée
+        }
+    }
+
+    // ------------------------------------------------------- Etat / binding
+
+    private void bind(ConsultationDetailsDto details) {
+        current = details;
         lblIdConsultation.setText(String.valueOf(details.idConsultation()));
         lblIdRdv.setText(details.idRdv() == null ? "—" : String.valueOf(details.idRdv()));
-        lblStatut.setText(details.statut() == null ? "—" : details.statut().name());
-        lblMontant.setText(details.montantTotal() == null ? "0.00" : details.montantTotal().toPlainString());
-        if (details.idPatient() != null) {
-            txtIdPatient.setText(String.valueOf(details.idPatient()));
-        }
-        if (details.idMedecin() != null) {
-            txtIdMedecin.setText(String.valueOf(details.idMedecin()));
-        }
-        if (details.noteMedecin() != null) {
-            txtNote.setText(details.noteMedecin());
-        }
+        txtIdPatient.setText(details.idPatient() == null ? "" : String.valueOf(details.idPatient()));
+        txtIdMedecin.setText(details.idMedecin() == null ? "" : String.valueOf(details.idMedecin()));
+        txtNote.setText(details.noteMedecin() == null ? "" : details.noteMedecin());
         ligneModel.setRows(details.lignes());
+        lblTotal.setText(PanelSupport.formatMoney(computeTotal(details.lignes())));
+        applyState();
     }
 
-    private Long parseLongRequired(String raw, String label) {
-        if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException("L'identifiant du " + label + " est obligatoire");
+    /** Total affiché = somme des prixPatient × quantité de chaque ligne. */
+    static BigDecimal computeTotal(List<LigneConsultationDto> lignes) {
+        BigDecimal total = BigDecimal.ZERO;
+        if (lignes != null) {
+            for (LigneConsultationDto l : lignes) {
+                if (l.prixPatient() == null || l.quantite() == null) {
+                    continue;
+                }
+                total = total.add(l.prixPatient().multiply(BigDecimal.valueOf(l.quantite())));
+            }
         }
-        try {
-            return Long.parseLong(raw.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("L'identifiant du " + label + " est invalide");
+        return total;
+    }
+
+    private boolean isEnCours() {
+        return current != null && current.statut() == StatutConsultation.EN_COURS;
+    }
+
+    /** Active / désactive chaque contrôle selon l'état courant. */
+    private void applyState() {
+        boolean loaded = current != null;
+        boolean enCours = isEnCours();
+
+        // Identité : modifiable uniquement avant le démarrage
+        txtIdPatient.setEditable(!loaded);
+        txtIdMedecin.setEditable(!loaded);
+        txtNote.setEditable(!loaded || enCours);
+
+        btnStartLibre.setEnabled(!loaded);
+        btnStartFromRdv.setEnabled(!loaded && tableRdv.getSelectedRow() >= 0);
+        btnNouvelle.setEnabled(loaded);
+
+        btnSaveNote.setEnabled(enCours);
+        btnTerminer.setEnabled(enCours);
+        btnAnnuler.setEnabled(enCours);
+
+        cmbActes.setEnabled(enCours);
+        txtNumDent.setEnabled(enCours);
+        txtQuantite.setEnabled(enCours);
+        txtPrixPatient.setEnabled(enCours);
+        btnAddLigne.setEnabled(enCours);
+        btnRemoveLigne.setEnabled(enCours && tableLignes.getSelectedRow() >= 0);
+
+        if (!loaded) {
+            lblStatut.setText("Aucune consultation");
+            lblStatut.setForeground(null);
+        } else {
+            StatutConsultation s = current.statut();
+            lblStatut.setText(s == null ? "—" : s.name()
+                    + (enCours ? "" : " (lecture seule)"));
+            lblStatut.setForeground(s == StatutConsultation.EN_COURS ? OK_COLOR
+                    : s == StatutConsultation.ANNULEE ? KO_COLOR : WARN_COLOR);
         }
     }
 
-    private Long parseLongOptional(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return Long.parseLong(raw.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    private String currentNoteOrNull() {
+        String note = txtNote.getText().trim();
+        return note.isEmpty() ? null : note;
     }
 
-    private Integer parseIntegerOptional(String raw, String label) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Le champ " + label + " est invalide");
-        }
+    private void showFailure(RuntimeException ex) {
+        String message = PanelSupport.messageOf(ex);
+        setMessage(message, false);
+        PanelSupport.showError(this, message);
     }
 
-    private BigDecimal parseDecimalOptional(String raw, String label) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return new BigDecimal(raw.trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Le champ " + label + " est invalide");
-        }
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Erreur", JOptionPane.ERROR_MESSAGE);
+    private void setMessage(String message, boolean success) {
+        lblMessage.setForeground(success ? OK_COLOR : KO_COLOR);
+        lblMessage.setText(message);
     }
 }
