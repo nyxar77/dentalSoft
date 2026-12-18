@@ -44,6 +44,7 @@ import ma.dentalSoft.service.api.FactureService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.UserService;
+import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.panels.FacturationPanel;
@@ -55,6 +56,7 @@ import ma.dentalSoft.ui.palette.fields.CustomTextField;
 import ma.dentalSoft.ui.palette.layout.AppFooter;
 import ma.dentalSoft.ui.palette.layout.AppHeader;
 import ma.dentalSoft.ui.palette.layout.AppSidebar;
+import ma.dentalSoft.ui.panels.ActeCatalogPanel;
 
 /**
  * Fenêtre principale DentalSoft modernisée : thème Clair/Sombre dynamique,
@@ -263,21 +265,33 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     // ==================== ACTES ====================
 
     private JPanel buildActesPanel() {
-        String[] columns = {"ID", "Code", "Libellé", "Tarif de base", "Statut"};
-        var model = readOnlyModel(columns);
-        var service = ApplicationContext.getInstance().getBean(ActeService.class);
-        for (ActeSummaryDto a : safeList(() -> service.findAll())) {
-            String prix = a.prixDeBase() == null ? "0.00 MAD" : a.prixDeBase().toPlainString() + " MAD";
-            String statut = Boolean.TRUE.equals(a.actif()) ? "ACTIF" : "INACTIF";
-            model.addRow(new Object[]{a.idActe(), a.code(), a.libelle(), prix, statut});
+        var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
+        card.setBorder(new EmptyBorder(20, 22, 20, 22));
+
+        var titles = new JPanel(new GridLayout(2, 1, 0, 2));
+        titles.setOpaque(false);
+        var heading = new JLabel("Catalogue des actes dentaires");
+        heading.setFont(Theme.font(Font.BOLD, 20));
+        heading.setForeground(Theme.text());
+        boolean admin = principal.role() == Role.ADMIN;
+        var subtitle = new JLabel(admin
+                ? "Créer, modifier et supprimer les actes et tarifs de référence du cabinet"
+                : "Actes et tarifs de référence du cabinet (consultation seule)");
+        subtitle.setFont(Theme.font(Font.PLAIN, 13));
+        subtitle.setForeground(Theme.textMuted());
+        titles.add(heading);
+        titles.add(subtitle);
+        card.add(titles, BorderLayout.NORTH);
+
+        var controller = ApplicationContext.getInstance().getBean(ActeController.class);
+        if (controller == null) {
+            card.add(new JLabel("Module Actes indisponible (vérifiez la configuration et la base de données)."),
+                    BorderLayout.CENTER);
+        } else {
+            // Édition réservée à l'Admin ; les autres rôles consultent le catalogue.
+            card.add(new ActeCatalogPanel(controller, admin), BorderLayout.CENTER);
         }
-        return searchableTablePage(
-                "Catalogue des actes dentaires",
-                "Actes et tarifs de référence du cabinet",
-                "Filtrer par code ou libellé...",
-                model,
-                4,
-                null);
+        return card;
     }
 
     // ==================== FACTURATION ====================
