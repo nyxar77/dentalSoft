@@ -5,6 +5,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -90,6 +91,91 @@ public final class FactureRepoImpl implements FactureRepo {
         } catch (SQLException e) {
             throw JdbcUtil.dataAccessException(
                     "Erreur pendant la recherche de la facture pour la consultation " + idConsultation, e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
+    public List<Facture> findByStatut(StatutFacture statut) {
+        if (statut == null) {
+            return List.of();
+        }
+
+        var sql = "SELECT " + SELECT_COLUMNS
+                + " FROM factures WHERE statut = ? ORDER BY date DESC, id DESC";
+        var factures = new ArrayList<Facture>();
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+
+        try {
+            statement = JdbcUtil.prepareStatement(connection, sql, false, statut.name());
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                factures.add(RowMappers.toFacture(resultSet));
+            }
+            return factures;
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la lecture des factures au statut " + statut, e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
+    public List<Facture> findImpayees() {
+        var sql = "SELECT " + SELECT_COLUMNS
+                + " FROM factures WHERE statut IN ('NON_PAYEE', 'PARTIELLE') ORDER BY date DESC, id DESC";
+        var factures = new ArrayList<Facture>();
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+
+        try {
+            statement = JdbcUtil.prepareStatement(connection, sql, false);
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                factures.add(RowMappers.toFacture(resultSet));
+            }
+            return factures;
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException("Erreur pendant la lecture des factures impayées", e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
+    public List<Facture> findByDateBetween(LocalDate dateDebut, LocalDate dateFin) {
+        if (dateDebut == null || dateFin == null) {
+            return findAll();
+        }
+
+        var sql = "SELECT " + SELECT_COLUMNS
+                + " FROM factures WHERE date BETWEEN ? AND ? ORDER BY date DESC, id DESC";
+        var factures = new ArrayList<Facture>();
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+
+        try {
+            statement = JdbcUtil.prepareStatement(
+                    connection,
+                    sql,
+                    false,
+                    Date.valueOf(dateDebut),
+                    Date.valueOf(dateFin)
+            );
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                factures.add(RowMappers.toFacture(resultSet));
+            }
+            return factures;
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la lecture des factures entre " + dateDebut + " et " + dateFin, e);
         } finally {
             JdbcUtil.closeResource(resultSet);
             JdbcUtil.closeResource(statement);
