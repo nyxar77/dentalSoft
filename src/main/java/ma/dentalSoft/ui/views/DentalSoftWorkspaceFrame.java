@@ -44,6 +44,11 @@ import ma.dentalSoft.service.api.FactureService;
 import ma.dentalSoft.service.api.MedicamentService;
 import ma.dentalSoft.service.api.PatientService;
 import ma.dentalSoft.service.api.UserService;
+import ma.dentalSoft.domain.Ordonnance;
+import ma.dentalSoft.domain.Prescription;
+import ma.dentalSoft.service.api.OrdonnanceService;
+import ma.dentalSoft.ui.controllers.OrdonnanceController;
+import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.panels.FacturationPanel;
@@ -51,10 +56,18 @@ import ma.dentalSoft.ui.palette.Theme;
 import ma.dentalSoft.ui.palette.charts.BarChartPanel;
 import ma.dentalSoft.ui.palette.charts.DonutChartPanel;
 import ma.dentalSoft.ui.palette.components.RoundedPanel;
+import ma.dentalSoft.ui.views.OrdonnanceView;
+import ma.dentalSoft.ui.views.MedicamentCatalogPanel;
+import ma.dentalSoft.domain.Certificat;
+import ma.dentalSoft.service.api.CertificatService;
+import ma.dentalSoft.ui.controllers.CertificatController;
+import ma.dentalSoft.service.api.PrescriptionService;
+import ma.dentalSoft.ui.controllers.PrescriptionController;
 import ma.dentalSoft.ui.palette.fields.CustomTextField;
 import ma.dentalSoft.ui.palette.layout.AppFooter;
 import ma.dentalSoft.ui.palette.layout.AppHeader;
 import ma.dentalSoft.ui.palette.layout.AppSidebar;
+import ma.dentalSoft.ui.panels.ActeCatalogPanel;
 
 /**
  * Fenêtre principale DentalSoft modernisée : thème Clair/Sombre dynamique,
@@ -147,6 +160,9 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
         items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
         items.add(new AppSidebar.NavItem("MEDICAMENTS", "Médicaments", Theme.Symbol.PRESCRIPTION));
+        items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
+        items.add(new AppSidebar.NavItem("PRESCRIPTIONS","Prescriptions",Theme.Symbol.PRESCRIPTION));
+        items.add(new AppSidebar.NavItem("CERTIFICATS","Certificats",Theme.Symbol.PRESCRIPTION));
         if (role == Role.ADMIN) {
             items.add(new AppSidebar.NavItem("USERS", "Utilisateurs", Theme.Symbol.USERS));
         }
@@ -160,6 +176,9 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         contentPanel.add(buildFacturesPanel(), "FACTURES");
         contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
         contentPanel.add(buildUsersPanel(), "USERS");
+        contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
+        contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
+        contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
     }
 
     // ==================== DASHBOARD ====================
@@ -263,21 +282,33 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     // ==================== ACTES ====================
 
     private JPanel buildActesPanel() {
-        String[] columns = {"ID", "Code", "Libellé", "Tarif de base", "Statut"};
-        var model = readOnlyModel(columns);
-        var service = ApplicationContext.getInstance().getBean(ActeService.class);
-        for (ActeSummaryDto a : safeList(() -> service.findAll())) {
-            String prix = a.prixDeBase() == null ? "0.00 MAD" : a.prixDeBase().toPlainString() + " MAD";
-            String statut = Boolean.TRUE.equals(a.actif()) ? "ACTIF" : "INACTIF";
-            model.addRow(new Object[]{a.idActe(), a.code(), a.libelle(), prix, statut});
+        var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
+        card.setBorder(new EmptyBorder(20, 22, 20, 22));
+
+        var titles = new JPanel(new GridLayout(2, 1, 0, 2));
+        titles.setOpaque(false);
+        var heading = new JLabel("Catalogue des actes dentaires");
+        heading.setFont(Theme.font(Font.BOLD, 20));
+        heading.setForeground(Theme.text());
+        boolean admin = principal.role() == Role.ADMIN;
+        var subtitle = new JLabel(admin
+                ? "Créer, modifier et supprimer les actes et tarifs de référence du cabinet"
+                : "Actes et tarifs de référence du cabinet (consultation seule)");
+        subtitle.setFont(Theme.font(Font.PLAIN, 13));
+        subtitle.setForeground(Theme.textMuted());
+        titles.add(heading);
+        titles.add(subtitle);
+        card.add(titles, BorderLayout.NORTH);
+
+        var controller = ApplicationContext.getInstance().getBean(ActeController.class);
+        if (controller == null) {
+            card.add(new JLabel("Module Actes indisponible (vérifiez la configuration et la base de données)."),
+                    BorderLayout.CENTER);
+        } else {
+            // Édition réservée à l'Admin ; les autres rôles consultent le catalogue.
+            card.add(new ActeCatalogPanel(controller, admin), BorderLayout.CENTER);
         }
-        return searchableTablePage(
-                "Catalogue des actes dentaires",
-                "Actes et tarifs de référence du cabinet",
-                "Filtrer par code ou libellé...",
-                model,
-                4,
-                null);
+        return card;
     }
 
     // ==================== FACTURATION ====================
@@ -329,13 +360,23 @@ public class DentalSoftWorkspaceFrame extends JFrame {
             });
         }
 
-        var openCrudBtn = Theme.actionButton("Gérer (CRUD complet)", Theme.Symbol.PRESCRIPTION, true);
+        var openCrudBtn = Theme.actionButton(
+                "Gérer (CRUD complet)",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
         openCrudBtn.addActionListener(e -> {
             if (service != null) {
-                var view = new MedicamentView();
+                var view = new MedicamentCatalogPanel();
                 new MedicamentController(view, service);
-                view.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                view.setVisible(true);
+
+                JFrame frame = new JFrame("Gestion des médicaments");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
             }
         });
 
@@ -346,6 +387,155 @@ public class DentalSoftWorkspaceFrame extends JFrame {
                 model,
                 -1,
                 openCrudBtn);
+    }
+
+    // ==================== ORDONNANCES ====================
+
+    private JPanel buildOrdonnancesPanel() {
+        String[] columns = {"ID", "Date", "ID Consultation"};
+        var model = readOnlyModel(columns);
+
+        var service = ApplicationContext.getInstance()
+                .getBean(OrdonnanceService.class);
+
+        List<Ordonnance> ordonnances = safeList(() -> service.findAll());
+
+        for (Ordonnance o : ordonnances) {
+            model.addRow(new Object[]{
+                    o.getId(),
+                    o.getDate(),
+                    o.getIdConsultation()
+            });
+        }
+
+        var openCrudBtn = Theme.actionButton(
+                "Gérer les ordonnances",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
+        openCrudBtn.addActionListener(e -> {
+            if (service != null) {
+                var view = new OrdonnanceView();
+                new OrdonnanceController(view, service);
+
+                JFrame frame = new JFrame("Gestion des ordonnances");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
+            }
+        });
+
+        return searchableTablePage(
+                "Gestion des ordonnances",
+                ordonnances.size() + " ordonnance(s) enregistrée(s)",
+                "Rechercher une ordonnance...",
+                model,
+                -1,
+                openCrudBtn
+        );
+    }
+
+    private JPanel buildCertificatsPanel() {
+        String[] columns = {
+                "ID", "Date", "Contenu", "Durée repos", "ID Consultation"
+        };
+
+        var model = readOnlyModel(columns);
+
+        var service = ApplicationContext.getInstance()
+                .getBean(CertificatService.class);
+
+        List<Certificat> certificats = safeList(() -> service.findAll());
+
+        for (Certificat c : certificats) {
+            model.addRow(new Object[]{
+                    c.getId(),
+                    c.getDate(),
+                    c.getContenu(),
+                    c.getDureeRepos(),
+                    c.getIdConsultation()
+            });
+        }
+
+        var openCrudBtn = Theme.actionButton(
+                "Gérer les certificats",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
+        openCrudBtn.addActionListener(e -> {
+            if (service != null) {
+                var view = new CertificatView();
+                new CertificatController(view, service);
+
+                JFrame frame = new JFrame("Gestion des certificats");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
+            }
+        });
+
+        return searchableTablePage(
+                "Gestion des certificats",
+                certificats.size() + " certificat(s) enregistré(s)",
+                "Rechercher un certificat...",
+                model,
+                -1,
+                openCrudBtn
+        );
+    }
+
+    private JPanel buildPrescriptionsPanel() {
+        String[] columns = {"ID", "Posologie", "ID Ordonnance", "ID Médicament"};
+        var model = readOnlyModel(columns);
+
+        var service = ApplicationContext.getInstance()
+                .getBean(PrescriptionService.class);
+
+        List<Prescription> prescriptions = safeList(() -> service.findAll());
+
+        for (Prescription p : prescriptions) {
+            model.addRow(new Object[]{
+                    p.getId(),
+                    p.getPosologie(),
+                    p.getIdOrdonnance(),
+                    p.getIdMedicament()
+            });
+        }
+
+        var openCrudBtn = Theme.actionButton(
+                "Gérer les prescriptions",
+                Theme.Symbol.PRESCRIPTION,
+                true
+        );
+
+        openCrudBtn.addActionListener(e -> {
+            if (service != null) {
+                var view = new PrescriptionView();
+                new PrescriptionController(view, service);
+
+                JFrame frame = new JFrame("Gestion des prescriptions");
+                frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+                frame.setContentPane(view);
+                frame.setSize(1000, 650);
+                frame.setLocationRelativeTo(this);
+                frame.setVisible(true);
+            }
+        });
+
+        return searchableTablePage(
+                "Gestion des prescriptions",
+                prescriptions.size() + " prescription(s) enregistrée(s)",
+                "Rechercher une prescription...",
+                model,
+                -1,
+                openCrudBtn
+        );
     }
 
     // ==================== UTILISATEURS ====================
