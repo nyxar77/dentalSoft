@@ -49,6 +49,8 @@ import ma.dentalSoft.domain.Prescription;
 import ma.dentalSoft.service.api.OrdonnanceService;
 import ma.dentalSoft.ui.controllers.OrdonnanceController;
 import ma.dentalSoft.ui.controllers.ActeController;
+import ma.dentalSoft.ui.controllers.ConsultationController;
+import ma.dentalSoft.ui.panels.ConsultationPanel;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.panels.FacturationPanel;
@@ -157,6 +159,9 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         List<AppSidebar.NavItem> items = new ArrayList<>();
         items.add(new AppSidebar.NavItem("DASHBOARD", "Tableau de bord", Theme.Symbol.HOME));
         items.add(new AppSidebar.NavItem("PATIENTS", "Patients", Theme.Symbol.PATIENT));
+        if (role == Role.MEDECIN) {
+            items.add(new AppSidebar.NavItem("CONSULTATIONS", "Consultations", Theme.Symbol.CONSULTATION));
+        }
         items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
         items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
         items.add(new AppSidebar.NavItem("MEDICAMENTS", "Médicaments", Theme.Symbol.PRESCRIPTION));
@@ -172,6 +177,9 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     private void registerModulePanels() {
         contentPanel.add(buildDashboardPanel(), "DASHBOARD");
         contentPanel.add(buildPatientsPanel(), "PATIENTS");
+        if (principal.role() == Role.MEDECIN) {
+            contentPanel.add(buildConsultationsPanel(), "CONSULTATIONS");
+        }
         contentPanel.add(buildActesPanel(), "ACTES");
         contentPanel.add(buildFacturesPanel(), "FACTURES");
         contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
@@ -280,6 +288,27 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     }
 
     // ==================== ACTES ====================
+
+    private JPanel buildConsultationsPanel() {
+        var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
+        card.setBorder(new EmptyBorder(20, 22, 20, 22));
+
+        var heading = new JLabel("Consultations");
+        heading.setFont(Theme.font(Font.BOLD, 20));
+        heading.setForeground(Theme.text());
+        card.add(heading, BorderLayout.NORTH);
+
+        var ctx = ApplicationContext.getInstance();
+        var consultations = ctx.getBean(ConsultationController.class);
+        var actes = ctx.getBean(ActeController.class);
+        if (consultations == null || actes == null) {
+            card.add(new JLabel("Module Consultations indisponible (vérifiez la configuration et la base de données)."),
+                    BorderLayout.CENTER);
+        } else {
+            card.add(new ConsultationPanel(consultations, actes, principal.id()), BorderLayout.CENTER);
+        }
+        return card;
+    }
 
     private JPanel buildActesPanel() {
         var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());

@@ -46,10 +46,12 @@ public final class ConsultationValidator {
     }
 
     public static void validateNumDent(Integer numDent) {
-        if (numDent != null && (numDent < FDI_MIN || numDent > FDI_MAX)) {
+        // FDI : quadrant 1 à 4, puis dent 1 à 8 (19, 20, 29... n'existent pas)
+        if (numDent != null && (numDent < FDI_MIN || numDent > FDI_MAX
+                || numDent % 10 < 1 || numDent % 10 > 8)) {
             throw new ServiceException(
                     "Le numéro de dent doit être compris entre "
-                            + FDI_MIN + " et " + FDI_MAX + " (notation FDI) ou null");
+                            + FDI_MIN + " et " + FDI_MAX + " (notation FDI : 11-18, 21-28, 31-38, 41-48)");
         }
     }
 
