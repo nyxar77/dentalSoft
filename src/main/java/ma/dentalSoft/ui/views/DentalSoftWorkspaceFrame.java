@@ -163,6 +163,13 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("PRESCRIPTIONS","Prescriptions",Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("CERTIFICATS","Certificats",Theme.Symbol.PRESCRIPTION));
+        if (role == Role.ADMIN || role == Role.SECRETAIRE) {
+            items.add(new AppSidebar.NavItem("STOCK", "Stock", Theme.Symbol.FINANCE));
+        }
+        if (role == Role.MEDECIN) {
+            items.add(new AppSidebar.NavItem("ODONTOGRAMME", "Odontogramme", Theme.Symbol.CONSULTATION));
+            items.add(new AppSidebar.NavItem("DOCUMENTS", "Documents & Radios", Theme.Symbol.PATIENT));
+        }
         if (role == Role.ADMIN) {
             items.add(new AppSidebar.NavItem("USERS", "Utilisateurs", Theme.Symbol.USERS));
         }
@@ -179,6 +186,13 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
         contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
         contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
+        if (principal.role() == Role.ADMIN || principal.role() == Role.SECRETAIRE) {
+            contentPanel.add(Personne3Modules.stock(principal.id()), "STOCK");
+        }
+        if (principal.role() == Role.MEDECIN) {
+            contentPanel.add(Personne3Modules.odontogramme(), "ODONTOGRAMME");
+            contentPanel.add(Personne3Modules.documents(), "DOCUMENTS");
+        }
     }
 
     // ==================== DASHBOARD ====================
