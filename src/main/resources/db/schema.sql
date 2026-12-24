@@ -5,6 +5,8 @@ CREATE SCHEMA IF NOT EXISTS dentalsoft
 
 USE dentalsoft;
 
+SET FOREIGN_KEY_CHECKS = 0;
+
 DROP TABLE IF EXISTS certificats;
 DROP TABLE IF EXISTS prescriptions;
 DROP TABLE IF EXISTS medicaments;
@@ -22,6 +24,8 @@ DROP TABLE IF EXISTS mouvements_stock;
 DROP TABLE IF EXISTS fournitures;
 DROP TABLE IF EXISTS documents_medicaux;
 DROP TABLE IF EXISTS etat_dents;
+
+SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (
                        id           INT          NOT NULL AUTO_INCREMENT,
@@ -284,3 +288,19 @@ INSERT INTO actes (id_acte, code, libelle, description, prix_de_base, duree_esti
                                                                                                     (10, 'IMPLANT',     'Pose d''implant',                 'Pose d''un implant dentaire (hors prothèse)',             3500.00, 90, TRUE),
                                                                                                     (11, 'BLANCHIMENT', 'Blanchiment dentaire',            'Blanchiment au fauteuil',                                  800.00,  60, TRUE),
                                                                                                     (12, 'SCELLEMENT',  'Scellement de sillons',           'Scellement préventif des sillons',                         150.00,  20, TRUE);
+
+-- Consultations de démonstration (Personne 5) : toutes SANS rendez-vous (id_rdv NULL), une par statut
+-- (la consultation n°4 est une 2e consultation TERMINEE, utile pour tester la facturation).
+INSERT INTO consultations (id_consultation, date_consultation, note_medecin, statut, id_patient, id_medecin, id_dm, id_rdv) VALUES
+    (1, '2026-12-14 09:30:00', 'Douleur persistante sur la molaire inférieure droite, examen en cours.',          'EN_COURS', 1, 2, NULL, NULL),
+    (2, '2026-12-10 10:00:00', 'Détartrage complet et obturation de la 16. Contrôle dans 6 mois.',                 'TERMINEE', 2, 2, NULL, NULL),
+    (3, '2026-12-11 14:15:00', 'Consultation annulée : le patient a quitté le cabinet avant le début des soins.',  'ANNULEE',  3, 2, NULL, NULL),
+    (4, '2026-12-12 11:00:00', 'Extraction de la dent de sagesse 38 après examen clinique.',                       'TERMINEE', 1, 2, NULL, NULL);
+
+-- Lignes d'actes de démonstration (prix_patient peut différer du prix de base : ex. remise sur le détartrage).
+INSERT INTO ligne_consultations (id_ligne, prix_patient, num_dent, quantite, id_consultation, id_acte) VALUES
+    (1, 150.00, NULL, 1, 1, 1),   -- EN_COURS : consultation initiale
+    (2, 180.00, NULL, 1, 2, 3),   -- TERMINEE : détartrage (remise de 20 DH)
+    (3, 300.00, 16,   1, 2, 4),   -- TERMINEE : obturation composite sur la 16
+    (4, 150.00, NULL, 1, 4, 1),   -- TERMINEE : consultation initiale
+    (5, 350.00, 38,   1, 4, 6);   -- TERMINEE : extraction simple de la 38
