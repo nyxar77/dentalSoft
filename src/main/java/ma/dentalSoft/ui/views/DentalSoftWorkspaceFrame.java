@@ -50,7 +50,6 @@ import ma.dentalSoft.service.api.OrdonnanceService;
 import ma.dentalSoft.ui.controllers.OrdonnanceController;
 import ma.dentalSoft.ui.controllers.ActeController;
 import ma.dentalSoft.ui.controllers.ConsultationController;
-import ma.dentalSoft.ui.panels.ConsultationPanel;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.panels.FacturationPanel;
@@ -70,6 +69,7 @@ import ma.dentalSoft.ui.palette.layout.AppFooter;
 import ma.dentalSoft.ui.palette.layout.AppHeader;
 import ma.dentalSoft.ui.palette.layout.AppSidebar;
 import ma.dentalSoft.ui.panels.ActeCatalogPanel;
+import ma.dentalSoft.ui.panels.ConsultationPanel;
 
 /**
  * Fenêtre principale DentalSoft modernisée : thème Clair/Sombre dynamique,
@@ -159,10 +159,10 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         List<AppSidebar.NavItem> items = new ArrayList<>();
         items.add(new AppSidebar.NavItem("DASHBOARD", "Tableau de bord", Theme.Symbol.HOME));
         items.add(new AppSidebar.NavItem("PATIENTS", "Patients", Theme.Symbol.PATIENT));
-        if (role == Role.MEDECIN) {
+        items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
+        if (role == Role.ADMIN || role == Role.MEDECIN) {
             items.add(new AppSidebar.NavItem("CONSULTATIONS", "Consultations", Theme.Symbol.CONSULTATION));
         }
-        items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
         items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
         items.add(new AppSidebar.NavItem("MEDICAMENTS", "Médicaments", Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
@@ -177,10 +177,8 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     private void registerModulePanels() {
         contentPanel.add(buildDashboardPanel(), "DASHBOARD");
         contentPanel.add(buildPatientsPanel(), "PATIENTS");
-        if (principal.role() == Role.MEDECIN) {
-            contentPanel.add(buildConsultationsPanel(), "CONSULTATIONS");
-        }
         contentPanel.add(buildActesPanel(), "ACTES");
+        contentPanel.add(buildConsultationsPanel(), "CONSULTATIONS");
         contentPanel.add(buildFacturesPanel(), "FACTURES");
         contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
         contentPanel.add(buildUsersPanel(), "USERS");
@@ -289,27 +287,6 @@ public class DentalSoftWorkspaceFrame extends JFrame {
 
     // ==================== ACTES ====================
 
-    private JPanel buildConsultationsPanel() {
-        var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
-        card.setBorder(new EmptyBorder(20, 22, 20, 22));
-
-        var heading = new JLabel("Consultations");
-        heading.setFont(Theme.font(Font.BOLD, 20));
-        heading.setForeground(Theme.text());
-        card.add(heading, BorderLayout.NORTH);
-
-        var ctx = ApplicationContext.getInstance();
-        var consultations = ctx.getBean(ConsultationController.class);
-        var actes = ctx.getBean(ActeController.class);
-        if (consultations == null || actes == null) {
-            card.add(new JLabel("Module Consultations indisponible (vérifiez la configuration et la base de données)."),
-                    BorderLayout.CENTER);
-        } else {
-            card.add(new ConsultationPanel(consultations, actes, principal.id()), BorderLayout.CENTER);
-        }
-        return card;
-    }
-
     private JPanel buildActesPanel() {
         var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
         card.setBorder(new EmptyBorder(20, 22, 20, 22));
@@ -336,6 +313,38 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         } else {
             // Édition réservée à l'Admin ; les autres rôles consultent le catalogue.
             card.add(new ActeCatalogPanel(controller, admin), BorderLayout.CENTER);
+        }
+        return card;
+    }
+
+    // ==================== CONSULTATIONS ====================
+
+    private JPanel buildConsultationsPanel() {
+        var card = new RoundedPanel(new BorderLayout(0, Theme.SPACE_SM), 16, Theme.surface(), Theme.border());
+        card.setBorder(new EmptyBorder(20, 22, 20, 22));
+
+        var titles = new JPanel(new GridLayout(2, 1, 0, 2));
+        titles.setOpaque(false);
+        var heading = new JLabel("Consultations & actes réalisés");
+        heading.setFont(Theme.font(Font.BOLD, 20));
+        heading.setForeground(Theme.text());
+        var subtitle = new JLabel(
+                "Démarrer une consultation (avec ou sans RDV), ajouter des actes par dent, clôturer ou annuler");
+        subtitle.setFont(Theme.font(Font.PLAIN, 13));
+        subtitle.setForeground(Theme.textMuted());
+        titles.add(heading);
+        titles.add(subtitle);
+        card.add(titles, BorderLayout.NORTH);
+
+        var ctx = ApplicationContext.getInstance();
+        var consultationController = ctx.getBean(ConsultationController.class);
+        var acteController = ctx.getBean(ActeController.class);
+        if (consultationController == null || acteController == null) {
+            card.add(new JLabel(
+                            "Module Consultations indisponible (vérifiez la configuration et la base de données)."),
+                    BorderLayout.CENTER);
+        } else {
+            card.add(new ConsultationPanel(consultationController, acteController), BorderLayout.CENTER);
         }
         return card;
     }
