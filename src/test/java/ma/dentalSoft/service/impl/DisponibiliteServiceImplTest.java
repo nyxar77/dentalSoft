@@ -4,6 +4,7 @@ package ma.dentalSoft.service.impl;
 import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.repository.api.RDVRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -186,7 +187,6 @@ class DisponibiliteServiceImplTest {
                 LocalTime heure
         ) {
             verificationEffectuee = true;
-
             return creneauOccupe && !rendezVousAnnule;
         }
 
@@ -198,8 +198,31 @@ class DisponibiliteServiceImplTest {
                 Long idRdvExclu
         ) {
             return creneauOccupe && !rendezVousAnnule;
-
         }
 
+        // Méthodes ajoutées pour respecter RDVRepository
+
+        @Override
+        public List<RDV> findByDate(LocalDate date) {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<RDV> findByPeriod(
+                LocalDate dateDebut,
+                LocalDate dateFin
+        ) {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<RDV> findByMedecin(Long idMedecin) {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<RDV> findByStatut(StatutRDV statut) {
+            return new ArrayList<>();
+        }
     }
 }
