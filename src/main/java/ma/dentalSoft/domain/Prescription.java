@@ -1,3 +1,4 @@
+
 package ma.dentalSoft.domain;
 
 import lombok.AllArgsConstructor;
@@ -11,8 +12,8 @@ import lombok.NoArgsConstructor;
 @Builder
 public class Prescription {
 
-    private Long id;
+    private Integer id;
     private String posologie;
-    private Long idOrdonnance;
+    private Integer idOrdonnance;
     private Integer idMedicament;
 }
