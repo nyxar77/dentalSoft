@@ -1,9 +1,11 @@
 
 package ma.dentalSoft.service.api;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import ma.dentalSoft.domain.RDV;
+import ma.dentalSoft.domain.StatutRDV;
 
 public interface RDVService {
 
@@ -17,6 +19,18 @@ public interface RDVService {
 
     boolean confirmerRendezVous(Long idRdv);
 
-
     boolean annulerRendezVous(Long idRdv);
+
+    // Gestion de l'agenda
+
+    List<RDV> findByDate(LocalDate date);
+
+    List<RDV> findByPeriod(
+            LocalDate dateDebut,
+            LocalDate dateFin
+    );
+
+    List<RDV> findByMedecin(Long idMedecin);
+
+    List<RDV> findByStatut(StatutRDV statut);
 }
