@@ -387,37 +387,7 @@ public class RDVRepoImpl implements RDVRepo {
         }
     }
 
-    // 3. Récupérer les rendez-vous d'un médecin
-    @Override
-    public List<RDV> findByMedecin(Long idMedecin) {
 
-        List<RDV> rendezVous = new ArrayList<>();
-
-        if (idMedecin == null) {
-            return rendezVous;
-        }
-
-        String sql = "SELECT " + SELECT_COLUMNS
-                + " FROM rdv WHERE id_medecin = ? "
-                + "ORDER BY date, heure";
-
-        try (PreparedStatement statement =
-                     JdbcUtil.prepareStatement(
-                             connection, sql, false, idMedecin);
-             ResultSet resultSet = statement.executeQuery()) {
-
-            while (resultSet.next()) {
-                rendezVous.add(mapResultSet(resultSet));
-            }
-
-            return rendezVous;
-
-        } catch (SQLException e) {
-            throw JdbcUtil.dataAccessException(
-                    "Erreur pendant la récupération des rendez-vous par médecin",
-                    e);
-        }
-    }
 
     // 4. Récupérer les rendez-vous selon leur statut
     @Override
