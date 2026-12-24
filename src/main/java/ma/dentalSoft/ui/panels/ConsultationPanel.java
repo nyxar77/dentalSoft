@@ -98,7 +98,17 @@ public class ConsultationPanel extends JPanel {
     /** null = aucune consultation chargée. */
     private ConsultationDetailsDto current;
 
+    /** Médecin connecté ; null = saisie libre de l'identifiant. */
+    private final Long idMedecinConnecte;
+
     public ConsultationPanel(ConsultationController consultationController, ActeController acteController) {
+        this(consultationController, acteController, null);
+    }
+
+    public ConsultationPanel(ConsultationController consultationController, ActeController acteController,
+                             Long idMedecinConnecte) {
+        this.idMedecinConnecte = idMedecinConnecte;
+        prefillMedecin();
         this.consultationController = consultationController;
         this.acteController = acteController;
 
@@ -451,10 +461,14 @@ public class ConsultationPanel extends JPanel {
         }
     }
 
+    private void prefillMedecin() {
+        txtIdMedecin.setText(idMedecinConnecte == null ? "" : String.valueOf(idMedecinConnecte));
+    }
+
     private void resetForNew() {
         current = null;
         txtIdPatient.setText("");
-        txtIdMedecin.setText("");
+        prefillMedecin();
         txtNote.setText("");
         lblIdConsultation.setText("—");
         lblIdRdv.setText("—");
@@ -641,7 +655,7 @@ public class ConsultationPanel extends JPanel {
 
         // Identité : modifiable uniquement avant le démarrage
         txtIdPatient.setEditable(!loaded);
-        txtIdMedecin.setEditable(!loaded);
+        txtIdMedecin.setEditable(!loaded && idMedecinConnecte == null);
         txtNote.setEditable(!loaded || enCours);
 
         btnStartLibre.setEnabled(!loaded);
