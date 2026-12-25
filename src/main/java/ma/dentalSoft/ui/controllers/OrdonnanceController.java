@@ -1,12 +1,21 @@
 
 package ma.dentalSoft.ui.controllers;
 
+import ma.dentalSoft.config.ApplicationContext;
 import ma.dentalSoft.domain.Ordonnance;
+import ma.dentalSoft.domain.Prescription;
+import ma.dentalSoft.domain.Medicament;
+
 import ma.dentalSoft.service.api.OrdonnanceService;
+import ma.dentalSoft.service.api.PrescriptionService;
+import ma.dentalSoft.service.api.MedicamentService;
+
+import ma.dentalSoft.service.export.OrdonnancePdfExporter;
 import ma.dentalSoft.ui.views.OrdonnanceView;
 
 import javax.swing.*;
 import java.time.LocalDate;
+import java.nio.file.Path;
 import java.util.List;
 
 public class OrdonnanceController {
@@ -33,6 +42,7 @@ public class OrdonnanceController {
         view.getBtnModifier().addActionListener(e -> modifierOrdonnance());
         view.getBtnSupprimer().addActionListener(e -> supprimerOrdonnance());
         view.getBtnVider().addActionListener(e -> viderFormulaire());
+        view.getBtnExporterPdf().addActionListener(e -> exporterOrdonnancePdf());
 
         view.getTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -45,6 +55,7 @@ public class OrdonnanceController {
         try {
             List<Ordonnance> ordonnances = service.findAll();
             view.afficherOrdonnances(ordonnances);
+
         } catch (Exception e) {
             view.afficherErreur(
                     "Impossible de charger les ordonnances : "
@@ -206,5 +217,97 @@ public class OrdonnanceController {
     private void viderFormulaire() {
         selectedId = null;
         view.viderChamps();
+    }
+
+    // Export PDF d'une ordonnance
+    private void exporterOrdonnancePdf() {
+
+        try {
+            if (selectedId == null) {
+                view.afficherErreur(
+                        "Veuillez sélectionner une ordonnance à exporter."
+                );
+                return;
+            }
+
+            // Récupération de l'ordonnance sélectionnée
+            List<Ordonnance> ordonnances = service.findAll();
+
+            Ordonnance ordonnance = ordonnances.stream()
+                    .filter(o -> selectedId.equals(o.getId()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (ordonnance == null) {
+                view.afficherErreur(
+                        "Ordonnance introuvable."
+                );
+                return;
+            }
+
+            // Récupération des services
+            ApplicationContext context = ApplicationContext.getInstance();
+
+            PrescriptionService prescriptionService =
+                    context.getBean(PrescriptionService.class);
+
+            MedicamentService medicamentService =
+                    context.getBean(MedicamentService.class);
+
+            if (prescriptionService == null || medicamentService == null) {
+                view.afficherErreur(
+                        "Les services Prescription et Médicament sont indisponibles."
+                );
+                return;
+            }
+
+            // Récupération des données
+            List<Prescription> prescriptions =
+                    prescriptionService.findAll();
+
+            List<Medicament> medicaments =
+                    medicamentService.findAll();
+
+            // Choix du fichier de destination
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Enregistrer l'ordonnance PDF");
+            chooser.setSelectedFile(
+                    new java.io.File("Ordonnance_" + selectedId + ".pdf")
+            );
+
+            int resultat = chooser.showSaveDialog(view);
+
+            if (resultat != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+
+            java.io.File fichier = chooser.getSelectedFile();
+
+            if (!fichier.getName().toLowerCase().endsWith(".pdf")) {
+                fichier = new java.io.File(
+                        fichier.getAbsolutePath() + ".pdf"
+                );
+            }
+
+            Path chemin = fichier.toPath();
+
+            // Génération du PDF
+            Path pdf = OrdonnancePdfExporter.export(
+                    ordonnance,
+                    prescriptions,
+                    medicaments,
+                    chemin
+            );
+
+            view.afficherMessage(
+                    "Ordonnance exportée avec succès !\n\n"
+                            + pdf.toAbsolutePath()
+            );
+
+        } catch (Exception e) {
+            view.afficherErreur(
+                    "Erreur lors de l'export PDF : " + e.getMessage()
+            );
+        }
     }
 }

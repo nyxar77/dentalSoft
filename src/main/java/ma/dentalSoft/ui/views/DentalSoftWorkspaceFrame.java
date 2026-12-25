@@ -204,8 +204,14 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     private List<AppSidebar.NavItem> buildNavigationItems(Role role) {
 
         List<AppSidebar.NavItem> items = new ArrayList<>();
-        items.add(new AppSidebar.NavItem("DASHBOARD", "Tableau de bord", Theme.Symbol.HOME));
 
+        items.add(new AppSidebar.NavItem(
+                "DASHBOARD",
+                "Tableau de bord",
+                Theme.Symbol.HOME
+        ));
+
+        // ADMIN : uniquement tableau de bord et utilisateurs.
         if (role == Role.ADMIN) {
             items.add(new AppSidebar.NavItem(
                     "USERS",
@@ -215,36 +221,79 @@ public class DentalSoftWorkspaceFrame extends JFrame {
             return items;
         }
 
-        items.add(new AppSidebar.NavItem("PATIENTS", "Patients", Theme.Symbol.PATIENT));
-        items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
-        if (role == Role.MEDECIN) {
-            items.add(new AppSidebar.NavItem("CONSULTATIONS", "Consultations", Theme.Symbol.CONSULTATION));
-        }
-        items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
-        items.add(new AppSidebar.NavItem("MEDICAMENTS", "Médicaments", Theme.Symbol.PRESCRIPTION));
-        items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
-        items.add(new AppSidebar.NavItem("PRESCRIPTIONS","Prescriptions",Theme.Symbol.PRESCRIPTION));
-        items.add(new AppSidebar.NavItem("CERTIFICATS","Certificats",Theme.Symbol.PRESCRIPTION));
-        if (role == Role.SECRETAIRE) {
-            items.add(new AppSidebar.NavItem("STOCK", "Stock", Theme.Symbol.FINANCE));
-        }
-        if (role == Role.MEDECIN) {
-            items.add(new AppSidebar.NavItem("ODONTOGRAMME", "Odontogramme", Theme.Symbol.CONSULTATION));
-            items.add(new AppSidebar.NavItem("DOCUMENTS", "Documents & Radios", Theme.Symbol.PATIENT));
-        }
+        // Modules communs au médecin et à la secrétaire.
+        items.add(new AppSidebar.NavItem(
+                "PATIENTS",
+                "Patients",
+                Theme.Symbol.PATIENT
+        ));
 
-        // Agenda accessible uniquement au médecin et à la secrétaire.
-        if (role == Role.MEDECIN || role == Role.SECRETAIRE) {
+        items.add(new AppSidebar.NavItem(
+                "ACTES",
+                "Actes dentaires",
+                Theme.Symbol.CONSULTATION
+        ));
+
+        items.add(new AppSidebar.NavItem(
+                "FACTURES",
+                "Facturation",
+                Theme.Symbol.FINANCE
+        ));
+
+        // Modules réservés au médecin.
+        if (role == Role.MEDECIN) {
 
             items.add(new AppSidebar.NavItem(
-                    "AGENDA",
-                    "Agenda",
-                    Theme.Symbol.CALENDAR
+                    "CONSULTATIONS",
+                    "Consultations",
+                    Theme.Symbol.CONSULTATION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "MEDICAMENTS",
+                    "Médicaments",
+                    Theme.Symbol.PRESCRIPTION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "ORDONNANCES",
+                    "Ordonnances",
+                    Theme.Symbol.PRESCRIPTION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "PRESCRIPTIONS",
+                    "Prescriptions",
+                    Theme.Symbol.PRESCRIPTION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "CERTIFICATS",
+                    "Certificats",
+                    Theme.Symbol.PRESCRIPTION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "ODONTOGRAMME",
+                    "Odontogramme",
+                    Theme.Symbol.CONSULTATION
+            ));
+
+            items.add(new AppSidebar.NavItem(
+                    "DOCUMENTS",
+                    "Documents & Radios",
+                    Theme.Symbol.PATIENT
             ));
         }
 
-        // Gestion des rendez-vous réservée à la secrétaire.
+        // Modules réservés à la secrétaire.
         if (role == Role.SECRETAIRE) {
+
+            items.add(new AppSidebar.NavItem(
+                    "STOCK",
+                    "Stock",
+                    Theme.Symbol.FINANCE
+            ));
 
             items.add(new AppSidebar.NavItem(
                     "RDV_GESTION",
@@ -258,23 +307,45 @@ public class DentalSoftWorkspaceFrame extends JFrame {
 
     // ==================== INITIALISATION DES PANNEAUX ====================
 
+
     private void registerModulePanels() {
 
+        // ADMIN : uniquement tableau de bord et utilisateurs.
         if (principal.role() == Role.ADMIN) {
+
             contentPanel.add(buildAdminDashboardPanel(), "DASHBOARD");
             contentPanel.add(buildUsersPanel(), "USERS");
+
             return;
         }
 
+        // Modules communs au médecin et à la secrétaire.
         contentPanel.add(buildDashboardPanel(), "DASHBOARD");
         contentPanel.add(buildPatientsPanel(), "PATIENTS");
         contentPanel.add(buildActesPanel(), "ACTES");
-        contentPanel.add(buildConsultationsPanel(), "CONSULTATIONS");
         contentPanel.add(buildFacturesPanel(), "FACTURES");
-        contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
-        contentPanel.add(buildUsersPanel(), "USERS");
 
-        // Modules accessibles au médecin et à la secrétaire.
+        // Modules réservés au médecin.
+        if (principal.role() == Role.MEDECIN) {
+
+            contentPanel.add(buildConsultationsPanel(), "CONSULTATIONS");
+            contentPanel.add(buildMedicamentsPanel(), "MEDICAMENTS");
+            contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
+            contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
+            contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
+
+            contentPanel.add(
+                    Personne3Modules.odontogramme(),
+                    "ODONTOGRAMME"
+            );
+
+            contentPanel.add(
+                    Personne3Modules.documents(),
+                    "DOCUMENTS"
+            );
+        }
+
+        // Agenda accessible au médecin et à la secrétaire.
         if (principal.role() == Role.MEDECIN
                 || principal.role() == Role.SECRETAIRE) {
 
@@ -282,33 +353,29 @@ public class DentalSoftWorkspaceFrame extends JFrame {
                     ApplicationContext.getInstance()
                             .getBean(RDVController.class);
 
-            // Agenda existant : conservé sans modification.
             contentPanel.add(
                     new AgendaPanel(rdvController, principal),
                     "AGENDA"
             );
 
-            // Gestion complète des rendez-vous :
-            // accessible uniquement à la secrétaire.
+            // Gestion des rendez-vous réservée à la secrétaire.
             if (principal.role() == Role.SECRETAIRE) {
-
                 contentPanel.add(
                         new RdvBookingPanel(rdvController),
                         "RDV_GESTION"
                 );
             }
         }
-        contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
-        contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
-        contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
+
+        // Stock réservé à la secrétaire.
         if (principal.role() == Role.SECRETAIRE) {
-            contentPanel.add(Personne3Modules.stock(principal.id()), "STOCK");
-        }
-        if (principal.role() == Role.MEDECIN) {
-            contentPanel.add(Personne3Modules.odontogramme(), "ODONTOGRAMME");
-            contentPanel.add(Personne3Modules.documents(), "DOCUMENTS");
+            contentPanel.add(
+                    Personne3Modules.stock(principal.id()),
+                    "STOCK"
+            );
         }
     }
+
 
     // ==================== DASHBOARD ADMIN (UTILISATEURS) ====================
 
