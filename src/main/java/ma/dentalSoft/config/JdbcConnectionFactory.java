@@ -20,7 +20,8 @@ public final class JdbcConnectionFactory {
 
         try {
             Class.forName(driver);
-            Connection session = DriverManager.getConnection(url, user, password);
+            String effectiveUrl = ensureCreateDatabaseOption(url);
+            Connection session = DriverManager.getConnection(effectiveUrl, user, password);
             System.out.println("You are successfully connected to database ^_^ | " + url);
             return session;
         } catch (ClassNotFoundException e) {
@@ -30,6 +31,13 @@ public final class JdbcConnectionFactory {
         }
 
         return null;
+    }
+
+    private static String ensureCreateDatabaseOption(String url) {
+        if (url == null || !url.startsWith("jdbc:mysql:") || url.contains("createDatabaseIfNotExist")) {
+            return url;
+        }
+        return url + (url.contains("?") ? "&" : "?") + "createDatabaseIfNotExist=true";
     }
 
 

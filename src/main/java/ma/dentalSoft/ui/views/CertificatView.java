@@ -27,7 +27,7 @@ public class CertificatView extends JPanel {
     public CertificatView() {
 
         setLayout(new BorderLayout(0, 20));
-        setBackground(Personne6Theme.BACKGROUND);
+        Personne6Theme.stylePanel(this);
         setBorder(new EmptyBorder(25, 28, 25, 28));
 
         // En-tête
@@ -37,7 +37,7 @@ public class CertificatView extends JPanel {
         JLabel sousTitre = new JLabel(
                 "Gestion des certificats et des durées de repos."
         );
-        sousTitre.setForeground(Personne6Theme.MUTED);
+        Personne6Theme.styleSubtitle(sousTitre);
 
         JPanel header = new JPanel(new GridLayout(2, 1, 0, 6));
         header.setOpaque(false);
@@ -59,14 +59,13 @@ public class CertificatView extends JPanel {
         Personne6Theme.styleField(txtDureeRepos);
         Personne6Theme.styleField(txtIdConsultation);
 
-        txtContenu.setBackground(Personne6Theme.PANEL_LIGHT);
-        txtContenu.setForeground(Personne6Theme.TEXT);
-        txtContenu.setCaretColor(Personne6Theme.CYAN);
-        txtContenu.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtContenu.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        Personne6Theme.styleTextArea(txtContenu);
+
+        JScrollPane contenuScroll = new JScrollPane(txtContenu);
+        Personne6Theme.styleScrollPane(contenuScroll);
 
         ajouterChamp(formulaire, "Date (AAAA-MM-JJ)", txtDate, 0);
-        ajouterChamp(formulaire, "Contenu", new JScrollPane(txtContenu), 1);
+        ajouterChamp(formulaire, "Contenu", contenuScroll, 1);
         ajouterChamp(formulaire, "Durée du repos (jours)", txtDureeRepos, 2);
         ajouterChamp(formulaire, "ID Consultation", txtIdConsultation, 3);
 
@@ -76,11 +75,10 @@ public class CertificatView extends JPanel {
         btnSupprimer = new JButton("Supprimer");
         btnVider = new JButton("Vider");
 
-        Personne6Theme.styleButton(btnAjouter, Personne6Theme.TURQUOISE);
-        Personne6Theme.styleButton(btnModifier, Personne6Theme.CYAN);
-        Personne6Theme.styleButton(btnSupprimer, new Color(190, 65, 75));
-        Personne6Theme.styleButton(btnVider, Personne6Theme.PANEL_LIGHT);
-        btnVider.setForeground(Personne6Theme.TEXT);
+        Personne6Theme.styleAccentButton(btnAjouter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleDangerButton(btnSupprimer);
+        Personne6Theme.styleSecondaryButton(btnVider);
 
         JPanel boutons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
         boutons.setOpaque(false);
@@ -114,15 +112,13 @@ public class CertificatView extends JPanel {
         Personne6Theme.styleTable(tableCertificats);
 
         JScrollPane scrollTable = new JScrollPane(tableCertificats);
-        scrollTable.setBorder(Personne6Theme.cardBorder());
-        scrollTable.getViewport().setBackground(Personne6Theme.PANEL);
+        Personne6Theme.styleScrollPane(scrollTable);
 
         JPanel sectionTable = new JPanel(new BorderLayout(0, 12));
         sectionTable.setOpaque(false);
 
         JLabel titreTable = new JLabel("Liste des certificats");
-        titreTable.setForeground(Personne6Theme.TEXT);
-        titreTable.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        Personne6Theme.styleSectionTitle(titreTable);
 
         sectionTable.add(titreTable, BorderLayout.NORTH);
         sectionTable.add(scrollTable, BorderLayout.CENTER);

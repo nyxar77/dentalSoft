@@ -2,8 +2,10 @@ package ma.dentalSoft.ui.views;
 
 import ma.dentalSoft.domain.EtatDent;
 import ma.dentalSoft.domain.StatutDent;
+import ma.dentalSoft.ui.palette.Theme;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -45,18 +47,30 @@ public class OdontogrammePanel extends JPanel {
     private Consumer<Integer> dentListener = numDent -> { };
 
     public OdontogrammePanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(Theme.background());
+        setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        JPanel barre = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        Personne6Theme.styleField(txtIdDm);
+        Personne6Theme.stylePrimaryButton(btnCharger);
+        lblResume.setFont(Theme.font(Font.BOLD, 13));
+        lblResume.setForeground(Theme.textMuted());
+
+        JPanel barre = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        barre.setBackground(Theme.surface());
+        barre.setBorder(BorderFactory.createLineBorder(Theme.border()));
         barre.add(new JLabel("ID dossier médical :"));
         barre.add(txtIdDm);
         barre.add(btnCharger);
-        barre.add(Box.createHorizontalStrut(20));
+        barre.add(Box.createHorizontalStrut(16));
         barre.add(lblResume);
 
-        JPanel schema = new JPanel(new GridLayout(2, 1, 0, 30));
-        schema.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
+        JPanel schema = new JPanel(new GridLayout(2, 1, 0, 28));
+        schema.setBackground(Theme.surface());
+        schema.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.border()),
+                new EmptyBorder(24, 16, 24, 16)
+        ));
         schema.add(creerRangee(new int[]{18, 17, 16, 15, 14, 13, 12, 11}, new int[]{21, 22, 23, 24, 25, 26, 27, 28}));
         schema.add(creerRangee(new int[]{48, 47, 46, 45, 44, 43, 42, 41}, new int[]{31, 32, 33, 34, 35, 36, 37, 38}));
 
@@ -67,10 +81,13 @@ public class OdontogrammePanel extends JPanel {
 
     private JPanel creerRangee(int[] gauche, int[] droite) {
         JPanel rangee = new JPanel(new GridLayout(1, 17, 4, 4));
+        rangee.setOpaque(false);
         for (int numDent : gauche) {
             rangee.add(creerDent(numDent));
         }
-        rangee.add(new JPanel()); // séparation entre les deux côtés (ligne médiane)
+        JPanel sep = new JPanel();
+        sep.setOpaque(false);
+        rangee.add(sep); // séparation entre les deux côtés (ligne médiane)
         for (int numDent : droite) {
             rangee.add(creerDent(numDent));
         }
@@ -90,13 +107,21 @@ public class OdontogrammePanel extends JPanel {
     }
 
     private JPanel creerLegende() {
-        JPanel legende = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
-        legende.setBorder(BorderFactory.createTitledBorder("Légende"));
+        JPanel legende = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 8));
+        legende.setBackground(Theme.surface());
+        legende.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(Theme.border()),
+                "Légende"));
         for (StatutDent statut : StatutDent.values()) {
             JLabel pastille = new JLabel("  " + statut.name() + "  ");
             pastille.setOpaque(true);
             pastille.setBackground(COULEURS.get(statut));
-            pastille.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
+            pastille.setForeground(new Color(15, 23, 42));
+            pastille.setFont(Theme.font(Font.BOLD, 12));
+            pastille.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Theme.border()),
+                    new EmptyBorder(4, 8, 4, 8)
+            ));
             legende.add(pastille);
         }
         return legende;
