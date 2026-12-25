@@ -18,6 +18,7 @@ public class OrdonnanceView extends JPanel {
     private JButton btnModifier;
     private JButton btnSupprimer;
     private JButton btnVider;
+    private JButton btnExporterPdf;
 
     private JTable table;
     private DefaultTableModel tableModel;
@@ -60,21 +61,40 @@ public class OrdonnanceView extends JPanel {
         btnModifier = new JButton("Modifier");
         btnSupprimer = new JButton("Supprimer");
         btnVider = new JButton("Vider");
+        btnExporterPdf = new JButton("Exporter PDF");
 
-        Personne6Theme.styleButton(btnAjouter, Personne6Theme.TURQUOISE);
-        Personne6Theme.styleButton(btnModifier, Personne6Theme.CYAN);
-        Personne6Theme.styleButton(btnSupprimer, new Color(190, 65, 75));
-        Personne6Theme.styleButton(btnVider, Personne6Theme.PANEL_LIGHT);
+        Personne6Theme.styleButton(
+                btnAjouter, Personne6Theme.TURQUOISE);
+
+        Personne6Theme.styleButton(
+                btnModifier, Personne6Theme.CYAN);
+
+        Personne6Theme.styleButton(
+                btnSupprimer, new Color(190, 65, 75));
+
+        Personne6Theme.styleButton(
+                btnVider, Personne6Theme.PANEL_LIGHT);
+
         btnVider.setForeground(Personne6Theme.TEXT);
 
-        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
+        Personne6Theme.styleButton(
+                btnExporterPdf, new Color(43, 108, 176)
+        );
+
+        JPanel boutons = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 10, 5)
+        );
         boutons.setOpaque(false);
+
+        boutons.add(btnExporterPdf);
         boutons.add(btnVider);
         boutons.add(btnSupprimer);
         boutons.add(btnModifier);
         boutons.add(btnAjouter);
 
-        JPanel sectionFormulaire = new JPanel(new BorderLayout(0, 12));
+        JPanel sectionFormulaire = new JPanel(
+                new BorderLayout(0, 12)
+        );
         sectionFormulaire.setOpaque(false);
         sectionFormulaire.add(formulaire, BorderLayout.CENTER);
         sectionFormulaire.add(boutons, BorderLayout.SOUTH);
@@ -109,7 +129,9 @@ public class OrdonnanceView extends JPanel {
         sectionTable.add(scrollTable, BorderLayout.CENTER);
 
         // Assemblage
-        JPanel partieSuperieure = new JPanel(new BorderLayout(0, 20));
+        JPanel partieSuperieure = new JPanel(
+                new BorderLayout(0, 20)
+        );
         partieSuperieure.setOpaque(false);
         partieSuperieure.add(header, BorderLayout.NORTH);
         partieSuperieure.add(sectionFormulaire, BorderLayout.CENTER);
@@ -141,6 +163,7 @@ public class OrdonnanceView extends JPanel {
         panel.add(field, gbc);
     }
 
+    // Getters
     public String getDate() {
         return txtDate.getText().trim();
     }
@@ -165,10 +188,15 @@ public class OrdonnanceView extends JPanel {
         return btnVider;
     }
 
+    public JButton getBtnExporterPdf() {
+        return btnExporterPdf;
+    }
+
     public JTable getTable() {
         return table;
     }
 
+    // Affichage des ordonnances
     public void afficherOrdonnances(List<Ordonnance> ordonnances) {
         tableModel.setRowCount(0);
 
