@@ -2,9 +2,11 @@ package ma.dentalSoft.ui.views;
 
 import ma.dentalSoft.domain.DocumentMedical;
 import ma.dentalSoft.domain.TypeDocument;
+import ma.dentalSoft.ui.palette.Theme;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -46,8 +48,18 @@ public class DocumentsMedicauxPanel extends JPanel {
     private final JLabel lblApercu = new JLabel("", SwingConstants.CENTER);
 
     public DocumentsMedicauxPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(Theme.background());
+        setBorder(new EmptyBorder(16, 18, 16, 18));
+
+        Personne6Theme.styleField(txtIdDm);
+        Personne6Theme.styleField(txtRecherche);
+        Personne6Theme.stylePrimaryButton(btnCharger);
+        Personne6Theme.styleSecondaryButton(btnRechercher);
+        Personne6Theme.styleAccentButton(btnImporter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleDangerButton(btnSupprimer);
+        Personne6Theme.styleSecondaryButton(btnOuvrir);
 
         // Filtre par type : "null" = tous les types
         DefaultComboBoxModel<TypeDocument> modelType = (DefaultComboBoxModel<TypeDocument>) cmbTypeFiltre.getModel();
@@ -65,11 +77,13 @@ public class DocumentsMedicauxPanel extends JPanel {
         });
 
         // Barre du haut : dossier + recherche
-        JPanel barre = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel barre = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        barre.setBackground(Theme.surface());
+        barre.setBorder(BorderFactory.createLineBorder(Theme.border()));
         barre.add(new JLabel("ID dossier médical :"));
         barre.add(txtIdDm);
         barre.add(btnCharger);
-        barre.add(Box.createHorizontalStrut(20));
+        barre.add(Box.createHorizontalStrut(16));
         barre.add(new JLabel("Mot-clé :"));
         barre.add(txtRecherche);
         barre.add(new JLabel("Type :"));
@@ -85,23 +99,33 @@ public class DocumentsMedicauxPanel extends JPanel {
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Personne6Theme.styleTable(table);
+
+        JScrollPane tableScroll = new JScrollPane(table);
+        Personne6Theme.styleScrollPane(tableScroll);
 
         // Aperçu
         lblApercu.setVerticalAlignment(SwingConstants.CENTER);
+        lblApercu.setForeground(Theme.textMuted());
         JScrollPane apercuScroll = new JScrollPane(lblApercu);
-        apercuScroll.setBorder(BorderFactory.createTitledBorder("Aperçu"));
+        Personne6Theme.styleScrollPane(apercuScroll);
+        apercuScroll.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(Theme.border()),
+                "Aperçu"));
         apercuScroll.setPreferredSize(new Dimension(APERCU_MAX + 30, APERCU_MAX + 30));
         afficherApercu(null);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(table), apercuScroll);
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tableScroll, apercuScroll);
         split.setResizeWeight(0.6);
+        split.setBorder(null);
 
         // Boutons
-        JPanel boutons = new JPanel(new FlowLayout());
-        boutons.add(btnImporter);
-        boutons.add(btnModifier);
-        boutons.add(btnSupprimer);
+        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        boutons.setOpaque(false);
         boutons.add(btnOuvrir);
+        boutons.add(btnSupprimer);
+        boutons.add(btnModifier);
+        boutons.add(btnImporter);
 
         add(barre, BorderLayout.NORTH);
         add(split, BorderLayout.CENTER);

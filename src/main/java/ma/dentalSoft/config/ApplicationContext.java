@@ -75,6 +75,7 @@ public class ApplicationContext {
             connection = JdbcConnectionFactory.createConnection(props);
             JdbcTransactionManager transactionManager = null;
             if (connection != null) {
+                DatabaseInitializer.initializeIfEmpty(connection);
                 transactionManager = new JdbcTransactionManager(connection);
             } else {
                 initializationError = "Impossible d'établir la connexion JDBC MySQL.";
