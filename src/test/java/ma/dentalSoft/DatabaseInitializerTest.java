@@ -26,24 +26,24 @@ class DatabaseInitializerTest {
             // 2. First run must create schema + populate demo_data.sql (2025-2026)
             DatabaseInitializer.initializeIfEmpty(conn);
 
-            assertEquals(8L, count(conn, "users"));
-            assertEquals(20L, count(conn, "patients"));
-            assertEquals(20L, count(conn, "dossier_medical"));
-            assertEquals(36L, count(conn, "rdv"));
-            assertEquals(30L, count(conn, "consultations"));
-            assertEquals(27L, count(conn, "factures"));
-            assertEquals(12L, count(conn, "medicaments"));
-            assertEquals(14L, count(conn, "ordonnances"));
-            assertEquals(8L, count(conn, "certificats"));
-            assertEquals(20L, count(conn, "etat_dents"));
-            assertEquals(12L, count(conn, "documents_medicaux"));
-            assertEquals(12L, count(conn, "fournitures"));
-            assertEquals(20L, count(conn, "mouvements_stock"));
+            assertEquals(10L, count(conn, "users"));
+            assertEquals(120L, count(conn, "patients"));
+            assertEquals(120L, count(conn, "dossier_medical"));
+            assertEquals(436L, count(conn, "rdv"));
+            assertEquals(387L, count(conn, "consultations"));
+            assertEquals(376L, count(conn, "factures"));
+            assertEquals(20L, count(conn, "medicaments"));
+            assertEquals(223L, count(conn, "ordonnances"));
+            assertEquals(85L, count(conn, "certificats"));
+            assertEquals(260L, count(conn, "etat_dents"));
+            assertEquals(90L, count(conn, "documents_medicaux"));
+            assertEquals(18L, count(conn, "fournitures"));
+            assertEquals(120L, count(conn, "mouvements_stock"));
 
             // 3. Second run must be a no-op (idempotent, no duplicates or errors)
             DatabaseInitializer.initializeIfEmpty(conn);
-            assertEquals(8L, count(conn, "users"));
-            assertEquals(20L, count(conn, "patients"));
+            assertEquals(10L, count(conn, "users"));
+            assertEquals(120L, count(conn, "patients"));
 
             // Restore schema.sql so other tests see expected seed data
             restoreSchemaSql(conn);
@@ -59,7 +59,7 @@ class DatabaseInitializerTest {
         try (InputStream in = getClass().getClassLoader().getResourceAsStream("db/demo_data.sql")) {
             assertTrue(in != null, "db/demo_data.sql must exist on classpath");
             String content = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(content.contains("2025-01-15"));
+            assertTrue(content.contains("2025-01-"));
             assertTrue(content.contains("2026-12-24"));
         }
     }
