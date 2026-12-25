@@ -64,7 +64,7 @@ public final class UserManagementPanel extends JPanel {
 
     private final UserTableModel tableModel = new UserTableModel();
     private final JTable table = new JTable(tableModel);
-    private final TableRowSorter<UserTableModel> sorter = new TableRowSorter<>(tableModel);
+    private final transient TableRowSorter<UserTableModel> sorter = new TableRowSorter<>(tableModel);
 
     private final CustomTextField searchField = new CustomTextField("Rechercher par nom, email ou spécialité...");
     private final JComboBox<String> roleFilterCombo = new JComboBox<>(

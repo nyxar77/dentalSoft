@@ -42,5 +42,8 @@ build/
 ### Nix / direnv ###
 .direnv/
 
+documents_medicaux/
+
+
 ignore/
 .idea/

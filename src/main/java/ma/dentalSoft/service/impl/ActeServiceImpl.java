@@ -4,15 +4,15 @@ import java.math.BigDecimal;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import ma.dentalSoft.domain.Acte;
-import ma.dentalSoft.dto.ConsultationDtoMapper;
 import ma.dentalSoft.dto.ActeCreateRequest;
-import ma.dentalSoft.dto.ActeUpdateRequest;
 import ma.dentalSoft.dto.ActeDetailsDto;
 import ma.dentalSoft.dto.ActeSummaryDto;
+import ma.dentalSoft.dto.ActeUpdateRequest;
+import ma.dentalSoft.dto.ConsultationDtoMapper;
+import ma.dentalSoft.exceptions.ServiceException;
 import ma.dentalSoft.repository.api.ActeRepo;
 import ma.dentalSoft.service.api.ActeService;
-import ma.dentalSoft.exceptions.ServiceException;
-
+import ma.dentalSoft.service.validation.ActeValidator;
 
 @AllArgsConstructor
 public class ActeServiceImpl implements ActeService {
@@ -31,8 +31,7 @@ public class ActeServiceImpl implements ActeService {
 
     @Override
     public ActeDetailsDto findById(Long idActe) {
-        var acte = requireActe(idActe);
-        return ConsultationDtoMapper.toDetails(acte);
+        return ConsultationDtoMapper.toDetails(requireActe(idActe));
     }
 
     @Override
@@ -56,7 +55,7 @@ public class ActeServiceImpl implements ActeService {
 
     @Override
     public ActeDetailsDto create(ActeCreateRequest request) {
-        validateCreate(request);
+        ActeValidator.validateCreate(request);
         if (acteRepo.findByCode(request.code().trim()) != null) {
             throw new ServiceException("Un acte avec le code '" + request.code() + "' existe déjà");
         }
@@ -68,10 +67,7 @@ public class ActeServiceImpl implements ActeService {
 
     @Override
     public ActeDetailsDto update(ActeUpdateRequest request) {
-        if (request == null || request.idActe() == null) {
-            throw new ServiceException("L'identifiant de l'acte est obligatoire pour la mise à jour");
-        }
-        validateUpdate(request);
+        ActeValidator.validateUpdate(request);
         var existing = requireActe(request.idActe());
         var other = acteRepo.findByCode(request.code().trim());
         if (other != null && !other.getIdActe().equals(existing.getIdActe())) {
@@ -100,40 +96,5 @@ public class ActeServiceImpl implements ActeService {
             throw new ServiceException("Aucun acte trouvé pour l'identifiant " + idActe);
         }
         return acte;
-    }
-
-    private void validateCreate(ActeCreateRequest request) {
-        if (request == null) {
-            throw new ServiceException("La requête de création d'acte est obligatoire");
-        }
-        validateCommon(request.code(), request.libelle(), request.prixDeBase(), request.dureeEstimeeMin());
-    }
-
-    private void validateUpdate(ActeUpdateRequest request) {
-        validateCommon(request.code(), request.libelle(), request.prixDeBase(), request.dureeEstimeeMin());
-    }
-
-    private void validateCommon(String code, String libelle, BigDecimal prix, Integer duree) {
-        if (code == null || code.isBlank()) {
-            throw new ServiceException("Le code de l'acte est obligatoire");
-        }
-        if (code.trim().length() > 30) {
-            throw new ServiceException("Le code de l'acte ne peut pas dépasser 30 caractères");
-        }
-        if (libelle == null || libelle.isBlank()) {
-            throw new ServiceException("Le libellé de l'acte est obligatoire");
-        }
-        if (libelle.trim().length() > 200) {
-            throw new ServiceException("Le libellé ne peut pas dépasser 200 caractères");
-        }
-        if (prix == null) {
-            throw new ServiceException("Le prix de base est obligatoire");
-        }
-        if (prix.compareTo(BigDecimal.ZERO) < 0) {
-            throw new ServiceException("Le prix de base ne peut pas être négatif");
-        }
-        if (duree != null && duree <= 0) {
-            throw new ServiceException("La durée estimée doit être strictement positive");
-        }
     }
 }
