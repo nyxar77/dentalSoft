@@ -213,6 +213,14 @@ class ConsultationServiceImplTest extends ServiceTestSupport {
     }
 
     @Test
+    void addLigneRejectsTeethThatDoNotExistInFdi() {
+        for (int numDent : new int[] {19, 20, 29, 30, 39, 40}) {
+            org.junit.jupiter.api.Assertions.assertThrows(ma.dentalSoft.exceptions.ServiceException.class,
+                    () -> ma.dentalSoft.service.validation.ConsultationValidator.validateNumDent(numDent));
+        }
+    }
+
+    @Test
     void addLigneRejectsNegativePrice() {
         var c = start();
 
