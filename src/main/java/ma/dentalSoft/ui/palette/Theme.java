@@ -204,15 +204,84 @@ public final class Theme {
         UIManager.put("ScrollBar.width", 10);
         UIManager.put("Component.focusWidth", 1);
         UIManager.put("Component.focusColor", accent());
+        UIManager.put("Component.borderColor", border());
+        UIManager.put("Component.focusedBorderColor", accent());
+        UIManager.put("Component.disabledBorderColor", border());
 
         UIManager.put("defaultFont", font(Font.PLAIN, 14));
         UIManager.put("Label.font", font(Font.PLAIN, 14));
-        UIManager.put("Button.font", font(Font.BOLD, 14));
+        UIManager.put("Button.font", font(Font.BOLD, 13));
         UIManager.put("TextField.font", font(Font.PLAIN, 14));
+        UIManager.put("TextArea.font", font(Font.PLAIN, 14));
         UIManager.put("PasswordField.font", font(Font.PLAIN, 14));
+        UIManager.put("ComboBox.font", font(Font.PLAIN, 13));
+        UIManager.put("TabbedPane.font", font(Font.BOLD, 13));
         UIManager.put("ToolTip.font", font(Font.PLAIN, 12));
+
         UIManager.put("Panel.background", surface());
         UIManager.put("Label.foreground", text());
+        UIManager.put("TitledBorder.titleColor", textMuted());
+        UIManager.put("OptionPane.background", surface());
+        UIManager.put("OptionPane.messageForeground", text());
+
+        UIManager.put("TextField.background", fieldBackground());
+        UIManager.put("TextField.foreground", text());
+        UIManager.put("TextField.caretForeground", text());
+        UIManager.put("TextField.inactiveBackground", surfaceAlt());
+        UIManager.put("TextField.disabledBackground", surfaceAlt());
+        UIManager.put("TextField.inactiveForeground", textMuted());
+
+        UIManager.put("TextArea.background", fieldBackground());
+        UIManager.put("TextArea.foreground", text());
+        UIManager.put("TextArea.caretForeground", text());
+        UIManager.put("TextArea.inactiveBackground", surfaceAlt());
+        UIManager.put("TextArea.inactiveForeground", textMuted());
+
+        UIManager.put("PasswordField.background", fieldBackground());
+        UIManager.put("PasswordField.foreground", text());
+        UIManager.put("PasswordField.caretForeground", text());
+        UIManager.put("PasswordField.inactiveBackground", surfaceAlt());
+
+        UIManager.put("ComboBox.background", fieldBackground());
+        UIManager.put("ComboBox.foreground", text());
+        UIManager.put("ComboBox.buttonBackground", surfaceAlt());
+        UIManager.put("ComboBox.buttonEditableBackground", surfaceAlt());
+        UIManager.put("ComboBox.buttonArrowColor", textMuted());
+        UIManager.put("ComboBox.selectionBackground", accentSoft());
+        UIManager.put("ComboBox.selectionForeground", text());
+        UIManager.put("ComboBox.disabledBackground", surfaceAlt());
+        UIManager.put("ComboBox.disabledForeground", textMuted());
+
+        UIManager.put("Button.background", surfaceAlt());
+        UIManager.put("Button.foreground", text());
+        UIManager.put("Button.hoverBackground", accentSoft());
+        UIManager.put("Button.pressedBackground", accent());
+        UIManager.put("Button.borderColor", border());
+        UIManager.put("Button.focusedBorderColor", accent());
+        UIManager.put("Button.disabledBackground", surface());
+        UIManager.put("Button.disabledText", textMuted());
+        UIManager.put("Button.default.background", primary());
+        UIManager.put("Button.default.foreground", primaryText());
+        UIManager.put("Button.default.hoverBackground", primaryHover());
+        UIManager.put("Button.default.borderColor", primary());
+
+        UIManager.put("TabbedPane.background", surface());
+        UIManager.put("TabbedPane.foreground", textMuted());
+        UIManager.put("TabbedPane.selectedBackground", surfaceAlt());
+        UIManager.put("TabbedPane.selectedForeground", text());
+        UIManager.put("TabbedPane.hoverColor", surfaceAlt());
+        UIManager.put("TabbedPane.underlineColor", accent());
+        UIManager.put("TabbedPane.contentAreaColor", border());
+
+        UIManager.put("CheckBox.background", surface());
+        UIManager.put("CheckBox.foreground", text());
+        UIManager.put("List.background", surface());
+        UIManager.put("List.foreground", text());
+        UIManager.put("List.selectionBackground", accentSoft());
+        UIManager.put("List.selectionForeground", text());
+        UIManager.put("SplitPane.background", surface());
+        UIManager.put("SplitPaneDivider.draggingColor", accent());
+
         UIManager.put("Table.background", surface());
         UIManager.put("Table.foreground", text());
         UIManager.put("Table.selectionBackground", accentSoft());

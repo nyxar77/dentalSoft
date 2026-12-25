@@ -6,6 +6,8 @@ import ma.dentalSoft.domain.RDV;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.ui.controllers.DisponibiliteController;
 import ma.dentalSoft.ui.controllers.RDVController;
+import ma.dentalSoft.ui.palette.Theme;
+import ma.dentalSoft.ui.views.Personne6Theme;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -73,11 +75,31 @@ public class RdvBookingPanel extends JPanel {
             );
         }
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(Theme.background());
+        setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+
+        Personne6Theme.styleField(txtDate);
+        Personne6Theme.styleField(txtHeure);
+        Personne6Theme.styleField(txtMotif);
+        Personne6Theme.styleField(txtSecretaire);
+        Personne6Theme.styleField(txtMedecin);
+        Personne6Theme.styleField(txtDossier);
+        Personne6Theme.styleSecondaryButton(btnVerifierDisponibilite);
+        Personne6Theme.styleAccentButton(btnAjouter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleAccentButton(btnConfirmer);
+        Personne6Theme.styleDangerButton(btnAnnuler);
+        Personne6Theme.styleSecondaryButton(btnActualiser);
+        Personne6Theme.styleSecondaryButton(btnVider);
+
+        lblDisponibilite.setFont(Theme.font(Font.BOLD, 13));
+        lblDisponibilite.setForeground(Theme.textMuted());
 
         add(createFormPanel(), BorderLayout.NORTH);
-        add(createTablePanel(), BorderLayout.CENTER);
+        JScrollPane tableScroll = createTablePanel();
+        Personne6Theme.styleScrollPane(tableScroll);
+        add(tableScroll, BorderLayout.CENTER);
         add(createButtonPanel(), BorderLayout.SOUTH);
 
         configureEvents();
@@ -89,8 +111,12 @@ public class RdvBookingPanel extends JPanel {
     private JPanel createFormPanel() {
 
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createTitledBorder(
-                "Informations du rendez-vous"
+        panel.setBackground(Theme.surface());
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(Theme.border()),
+                        "Informations du rendez-vous"),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
         ));
 
         GridBagConstraints gbc = new GridBagConstraints();
@@ -161,7 +187,7 @@ public class RdvBookingPanel extends JPanel {
                 ListSelectionModel.SINGLE_SELECTION
         );
 
-        table.setRowHeight(25);
+        Personne6Theme.styleTable(table);
         table.getTableHeader().setReorderingAllowed(false);
 
         table.getSelectionModel().addListSelectionListener(event -> {
@@ -177,7 +203,8 @@ public class RdvBookingPanel extends JPanel {
 
     private JPanel createButtonPanel() {
 
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        panel.setOpaque(false);
 
         panel.add(btnAjouter);
         panel.add(btnModifier);
