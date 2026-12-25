@@ -2,6 +2,7 @@ package ma.dentalSoft.ui.panels;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -215,8 +216,20 @@ public class ConsultationPanel extends JPanel {
         JPanel area = new JPanel(new BorderLayout(8, 8));
         area.setOpaque(false);
         area.add(buildHeader(), BorderLayout.NORTH);
-        area.add(new JScrollPane(tableLignes), BorderLayout.CENTER);
-        area.add(buildLigneForm(), BorderLayout.EAST);
+
+        tableLignes.setRowHeight(32);
+        JScrollPane lignesScroll = new JScrollPane(tableLignes);
+        lignesScroll.setMinimumSize(new Dimension(380, 140));
+        JSplitPane lignesSplit = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT,
+                lignesScroll,
+                buildLigneForm()
+        );
+        lignesSplit.setResizeWeight(0.62);
+        lignesSplit.setBorder(null);
+        lignesSplit.setOpaque(false);
+
+        area.add(lignesSplit, BorderLayout.CENTER);
         area.add(buildBottom(), BorderLayout.SOUTH);
         return area;
     }
@@ -263,9 +276,11 @@ public class ConsultationPanel extends JPanel {
         c.anchor = GridBagConstraints.WEST;
         c.fill = GridBagConstraints.HORIZONTAL;
 
+        cmbActes.setPreferredSize(new Dimension(240, 32));
         int row = 0;
         c.gridx = 0; c.gridy = row; form.add(new JLabel("Acte :"), c);
-        c.gridx = 1; form.add(cmbActes, c);
+        c.gridx = 1; c.weightx = 1.0; form.add(cmbActes, c);
+        c.weightx = 0.0;
         row++;
         c.gridx = 0; c.gridy = row; form.add(new JLabel("Dent (FDI 11–48) :"), c);
         c.gridx = 1; form.add(txtNumDent, c);

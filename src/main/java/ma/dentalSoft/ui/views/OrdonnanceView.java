@@ -26,7 +26,7 @@ public class OrdonnanceView extends JPanel {
     public OrdonnanceView() {
 
         setLayout(new BorderLayout(0, 20));
-        setBackground(Personne6Theme.BACKGROUND);
+        Personne6Theme.stylePanel(this);
         setBorder(new EmptyBorder(25, 28, 25, 28));
 
         // En-tête
@@ -36,7 +36,7 @@ public class OrdonnanceView extends JPanel {
         JLabel sousTitre = new JLabel(
                 "Création et gestion des ordonnances médicales."
         );
-        sousTitre.setForeground(Personne6Theme.MUTED);
+        Personne6Theme.styleSubtitle(sousTitre);
 
         JPanel header = new JPanel(new GridLayout(2, 1, 0, 6));
         header.setOpaque(false);
@@ -76,6 +76,10 @@ public class OrdonnanceView extends JPanel {
                 btnVider, Personne6Theme.PANEL_LIGHT);
 
         btnVider.setForeground(Personne6Theme.TEXT);
+        Personne6Theme.styleAccentButton(btnAjouter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleDangerButton(btnSupprimer);
+        Personne6Theme.styleSecondaryButton(btnVider);
 
         Personne6Theme.styleButton(
                 btnExporterPdf, new Color(43, 108, 176)
@@ -115,15 +119,13 @@ public class OrdonnanceView extends JPanel {
         Personne6Theme.styleTable(table);
 
         JScrollPane scrollTable = new JScrollPane(table);
-        scrollTable.setBorder(Personne6Theme.cardBorder());
-        scrollTable.getViewport().setBackground(Personne6Theme.PANEL);
+        Personne6Theme.styleScrollPane(scrollTable);
 
         JPanel sectionTable = new JPanel(new BorderLayout(0, 12));
         sectionTable.setOpaque(false);
 
         JLabel titreTable = new JLabel("Liste des ordonnances");
-        titreTable.setForeground(Personne6Theme.TEXT);
-        titreTable.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        Personne6Theme.styleSectionTitle(titreTable);
 
         sectionTable.add(titreTable, BorderLayout.NORTH);
         sectionTable.add(scrollTable, BorderLayout.CENTER);

@@ -3,8 +3,10 @@ package ma.dentalSoft.ui.views;
 import ma.dentalSoft.domain.CategorieFourniture;
 import ma.dentalSoft.domain.Fourniture;
 import ma.dentalSoft.domain.MouvementStock;
+import ma.dentalSoft.ui.palette.Theme;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -49,14 +51,19 @@ public class StockManagementPanel extends JPanel {
     private final JTable table;
 
     public StockManagementPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(Theme.background());
+        setBorder(new EmptyBorder(16, 18, 16, 18));
 
         // Bandeau d'alerte (caché tant qu'aucune fourniture n'est en stock bas)
         lblAlerte.setOpaque(true);
-        lblAlerte.setBackground(new Color(255, 224, 178));
-        lblAlerte.setForeground(new Color(150, 40, 0));
-        lblAlerte.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        lblAlerte.setBackground(Theme.isDark() ? new Color(92, 42, 16) : new Color(254, 243, 199));
+        lblAlerte.setForeground(Theme.isDark() ? new Color(254, 215, 170) : new Color(146, 64, 14));
+        lblAlerte.setFont(Theme.font(Font.BOLD, 13));
+        lblAlerte.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.WARNING),
+                new EmptyBorder(10, 14, 10, 14)
+        ));
         lblAlerte.setVisible(false);
 
         tableModel = new DefaultTableModel(
@@ -68,18 +75,46 @@ public class StockManagementPanel extends JPanel {
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Personne6Theme.styleTable(table);
         table.setDefaultRenderer(Object.class, new StockBasRenderer());
 
+        Personne6Theme.styleField(txtRecherche);
+        Personne6Theme.styleField(txtNom);
+        Personne6Theme.styleField(txtQuantite);
+        Personne6Theme.styleField(txtSeuil);
+        Personne6Theme.styleField(txtFournisseur);
+        Personne6Theme.styleField(txtPrix);
+        Personne6Theme.styleField(txtQuantiteMouvement);
+        Personne6Theme.styleField(txtMotif);
+
+        Personne6Theme.stylePrimaryButton(btnRechercher);
+        Personne6Theme.styleSecondaryButton(btnToutAfficher);
+        Personne6Theme.styleAccentButton(btnAjouter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleDangerButton(btnSupprimer);
+        Personne6Theme.styleSecondaryButton(btnVider);
+        Personne6Theme.styleAccentButton(btnEntree);
+        Personne6Theme.styleDangerButton(btnSortie);
+        Personne6Theme.styleSecondaryButton(btnHistorique);
+
         // Recherche
-        JPanel recherchePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel recherchePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        recherchePanel.setBackground(Theme.surface());
+        recherchePanel.setBorder(BorderFactory.createLineBorder(Theme.border()));
         recherchePanel.add(new JLabel("Nom :"));
         recherchePanel.add(txtRecherche);
         recherchePanel.add(btnRechercher);
         recherchePanel.add(btnToutAfficher);
 
         // Formulaire
-        JPanel formPanel = new JPanel(new GridLayout(6, 2, 10, 10));
-        formPanel.setBorder(BorderFactory.createTitledBorder("Informations de la fourniture"));
+        JPanel formPanel = new JPanel(new GridLayout(6, 2, 10, 8));
+        formPanel.setBackground(Theme.surface());
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(Theme.border()),
+                        "Informations de la fourniture"),
+                new EmptyBorder(8, 12, 8, 12)
+        ));
         formPanel.add(new JLabel("Nom :"));
         formPanel.add(txtNom);
         formPanel.add(new JLabel("Catégorie :"));
@@ -93,14 +128,17 @@ public class StockManagementPanel extends JPanel {
         formPanel.add(new JLabel("Prix unitaire :"));
         formPanel.add(txtPrix);
 
-        JPanel buttonPanel = new JPanel(new FlowLayout());
-        buttonPanel.add(btnAjouter);
-        buttonPanel.add(btnModifier);
-        buttonPanel.add(btnSupprimer);
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        buttonPanel.setOpaque(false);
         buttonPanel.add(btnVider);
+        buttonPanel.add(btnSupprimer);
+        buttonPanel.add(btnModifier);
+        buttonPanel.add(btnAjouter);
 
-        JPanel mouvementPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel mouvementPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        mouvementPanel.setBackground(Theme.surface());
         mouvementPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(Theme.border()),
                 "Mouvement de stock (sélectionner une fourniture)"));
         mouvementPanel.add(new JLabel("Quantité :"));
         mouvementPanel.add(txtQuantiteMouvement);
@@ -110,21 +148,27 @@ public class StockManagementPanel extends JPanel {
         mouvementPanel.add(btnSortie);
         mouvementPanel.add(btnHistorique);
 
-        JPanel southPanel = new JPanel(new GridLayout(2, 1));
-        southPanel.add(buttonPanel);
-        southPanel.add(mouvementPanel);
+        JPanel southPanel = new JPanel(new BorderLayout(0, 8));
+        southPanel.setOpaque(false);
+        southPanel.add(buttonPanel, BorderLayout.NORTH);
+        southPanel.add(mouvementPanel, BorderLayout.SOUTH);
 
-        JPanel formContainer = new JPanel(new BorderLayout(5, 5));
+        JPanel formContainer = new JPanel(new BorderLayout(0, 10));
+        formContainer.setOpaque(false);
         formContainer.add(recherchePanel, BorderLayout.NORTH);
         formContainer.add(formPanel, BorderLayout.CENTER);
         formContainer.add(southPanel, BorderLayout.SOUTH);
 
-        JPanel topPanel = new JPanel(new BorderLayout(5, 5));
+        JPanel topPanel = new JPanel(new BorderLayout(0, 10));
+        topPanel.setOpaque(false);
         topPanel.add(lblAlerte, BorderLayout.NORTH);
         topPanel.add(formContainer, BorderLayout.CENTER);
 
+        JScrollPane tableScroll = new JScrollPane(table);
+        Personne6Theme.styleScrollPane(tableScroll);
+
         add(topPanel, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(tableScroll, BorderLayout.CENTER);
     }
 
     // ---------- Lecture du formulaire ----------
@@ -291,15 +335,18 @@ public class StockManagementPanel extends JPanel {
         public Component getTableCellRendererComponent(
                 JTable t, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(t, value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel lbl) {
+                lbl.setBorder(new EmptyBorder(0, 12, 0, 12));
+            }
             if (!isSelected) {
                 int quantite = ((Number) tableModel.getValueAt(row, COL_QUANTITE)).intValue();
                 int seuil = ((Number) tableModel.getValueAt(row, COL_SEUIL)).intValue();
                 if (quantite <= seuil) {
-                    c.setBackground(new Color(255, 205, 205));
-                    c.setForeground(new Color(150, 0, 0));
+                    c.setBackground(Theme.isDark() ? new Color(110, 28, 34) : new Color(254, 226, 226));
+                    c.setForeground(Theme.isDark() ? new Color(254, 202, 202) : new Color(153, 27, 27));
                 } else {
-                    c.setBackground(t.getBackground());
-                    c.setForeground(t.getForeground());
+                    c.setBackground(row % 2 == 0 ? Theme.surface() : Theme.surfaceAlt());
+                    c.setForeground(Theme.text());
                 }
             }
             return c;

@@ -6,6 +6,8 @@ import ma.dentalSoft.domain.Role;
 import ma.dentalSoft.domain.StatutRDV;
 import ma.dentalSoft.dto.security.UserPrincipal;
 import ma.dentalSoft.ui.controllers.RDVController;
+import ma.dentalSoft.ui.palette.Theme;
+import ma.dentalSoft.ui.views.Personne6Theme;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -70,13 +72,21 @@ public class AgendaPanel extends JPanel {
         this.controller = controller;
         this.principal = principal;
 
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setLayout(new BorderLayout(12, 12));
+        setBackground(Theme.background());
+        setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+
+        Personne6Theme.styleField(txtDate);
+        Personne6Theme.styleField(txtMedecin);
+        Personne6Theme.stylePrimaryButton(btnActualiser);
+        Personne6Theme.styleTable(table);
 
         initialiserStatuts();
 
         add(createFilterPanel(), BorderLayout.NORTH);
-        add(createTablePanel(), BorderLayout.CENTER);
+        JScrollPane tableScroll = createTablePanel();
+        Personne6Theme.styleScrollPane(tableScroll);
+        add(tableScroll, BorderLayout.CENTER);
 
         btnActualiser.addActionListener(
                 e -> actualiserAgenda()
@@ -97,9 +107,12 @@ public class AgendaPanel extends JPanel {
     private JPanel createFilterPanel() {
 
         JPanel panel = new JPanel(new GridBagLayout());
-
-        panel.setBorder(BorderFactory.createTitledBorder(
-                "Filtres de l'agenda"
+        panel.setBackground(Theme.surface());
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createTitledBorder(
+                        BorderFactory.createLineBorder(Theme.border()),
+                        "Filtres de l'agenda"),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
         ));
 
         GridBagConstraints gbc = new GridBagConstraints();

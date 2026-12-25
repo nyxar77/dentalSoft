@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach assets to (optional, e.g. v1.0.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-deb:
+    name: Build Linux Native Installer (.deb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Install fakeroot for jpackage .deb
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fakeroot
+
+      - name: Build JAR and runtime libs
+        run: |
+          mvn --batch-mode -DskipTests package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/jpackage-input
+          cp target/DentalSoft-*.jar target/jpackage-input/DentalSoft.jar
+
+      - name: Create native .deb installer with jpackage
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || '1.0.0' }}
+        run: |
+          APP_VER="$(echo "${RELEASE_TAG#v}" | grep -oE '^[0-9]+(\.[0-9]+){0,2}' || echo '1.0.0')"
+          jpackage \
+            --type deb \
+            --name DentalSoft \
+            --app-version "$APP_VER" \
+            --vendor "DentalSoft Team" \
+            --description "DentalSoft — Application de gestion de cabinet dentaire" \
+            --input target/jpackage-input \
+            --main-jar DentalSoft.jar \
+            --main-class ma.dentalSoft.DentalSoftApp \
+            --icon assets/cabinet_dentaire.png \
+            --linux-shortcut \
+            --linux-menu-group "Office" \
+            --dest dist-linux
+
+      - name: Upload Linux .deb artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DentalSoft-linux-deb
+          path: dist-linux/*.deb
+
+  build-windows-exe:
+    name: Build Windows Native Installer (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Build JAR and runtime libs
+        shell: pwsh
+        run: |
+          mvn --batch-mode -DskipTests package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/jpackage-input
+          Copy-Item target/DentalSoft-*.jar target/jpackage-input/DentalSoft.jar
+
+      - name: Create native .exe installer with jpackage
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || '1.0.0' }}
+        run: |
+          $raw = $env:RELEASE_TAG -replace '^v', ''
+          $appVer = if ($raw -match '^[0-9]+(\.[0-9]+){0,2}') { $Matches[0] } else { '1.0.0' }
+          jpackage `
+            --type exe `
+            --name DentalSoft `
+            --app-version $appVer `
+            --vendor "DentalSoft Team" `
+            --description "DentalSoft — Application de gestion de cabinet dentaire" `
+            --input target/jpackage-input `
+            --main-jar DentalSoft.jar `
+            --main-class ma.dentalSoft.DentalSoftApp `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --dest dist-windows
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DentalSoft-windows-exe
+          path: dist-windows/*.exe
+
+  publish-assets:
+    name: Attach Native Executables to GitHub Release
+    needs: [build-linux-deb, build-windows-exe]
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release upload "$RELEASE_TAG" release-assets/* --clobber --repo "${{ github.repository }}"

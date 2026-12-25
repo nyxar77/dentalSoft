@@ -26,7 +26,7 @@ public class MedicamentCatalogPanel extends JPanel {
     public MedicamentCatalogPanel() {
 
         setLayout(new BorderLayout(0, 20));
-        setBackground(Personne6Theme.BACKGROUND);
+        Personne6Theme.stylePanel(this);
         setBorder(new EmptyBorder(25, 28, 25, 28));
 
         // En-tête
@@ -39,8 +39,7 @@ public class MedicamentCatalogPanel extends JPanel {
         JLabel subtitle = new JLabel(
                 "Gérez les références et les informations des médicaments."
         );
-        subtitle.setForeground(Personne6Theme.MUTED);
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        Personne6Theme.styleSubtitle(subtitle);
 
         JPanel titles = new JPanel(new GridLayout(2, 1, 0, 6));
         titles.setOpaque(false);
@@ -66,12 +65,10 @@ public class MedicamentCatalogPanel extends JPanel {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
         buttonPanel.setOpaque(false);
 
-        Personne6Theme.styleButton(btnAjouter, Personne6Theme.TURQUOISE);
-        Personne6Theme.styleButton(btnModifier, Personne6Theme.CYAN);
-        Personne6Theme.styleButton(btnSupprimer, new Color(190, 65, 75));
-        Personne6Theme.styleButton(btnVider, Personne6Theme.PANEL_LIGHT);
-
-        btnVider.setForeground(Personne6Theme.TEXT);
+        Personne6Theme.styleAccentButton(btnAjouter);
+        Personne6Theme.stylePrimaryButton(btnModifier);
+        Personne6Theme.styleDangerButton(btnSupprimer);
+        Personne6Theme.styleSecondaryButton(btnVider);
 
         buttonPanel.add(btnVider);
         buttonPanel.add(btnSupprimer);
@@ -99,16 +96,13 @@ public class MedicamentCatalogPanel extends JPanel {
         Personne6Theme.styleTable(table);
 
         JScrollPane scrollPane = new JScrollPane(table);
-        scrollPane.setBorder(Personne6Theme.cardBorder());
-        scrollPane.getViewport().setBackground(Personne6Theme.PANEL);
-        scrollPane.setBackground(Personne6Theme.PANEL);
+        Personne6Theme.styleScrollPane(scrollPane);
 
         JPanel tablePanel = new JPanel(new BorderLayout(0, 12));
         tablePanel.setOpaque(false);
 
         JLabel tableTitle = new JLabel("Liste des médicaments");
-        tableTitle.setForeground(Personne6Theme.TEXT);
-        tableTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        Personne6Theme.styleSectionTitle(tableTitle);
 
         tablePanel.add(tableTitle, BorderLayout.NORTH);
         tablePanel.add(scrollPane, BorderLayout.CENTER);
