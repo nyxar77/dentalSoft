@@ -41,6 +41,7 @@ import ma.dentalSoft.domain.Role;
 import ma.dentalSoft.domain.StatutFacture;
 import ma.dentalSoft.domain.User;
 import ma.dentalSoft.dto.ActeSummaryDto;
+import ma.dentalSoft.dto.UserStatsDTO;
 import ma.dentalSoft.dto.security.UserPrincipal;
 import ma.dentalSoft.service.api.ActeService;
 import ma.dentalSoft.service.api.FactureService;
@@ -56,7 +57,9 @@ import ma.dentalSoft.ui.controllers.ConsultationController;
 import ma.dentalSoft.ui.controllers.FactureController;
 import ma.dentalSoft.ui.controllers.MedicamentController;
 import ma.dentalSoft.ui.controllers.RDVController;
+import ma.dentalSoft.ui.controllers.UserController;
 import ma.dentalSoft.ui.panels.FacturationPanel;
+import ma.dentalSoft.ui.panels.UserManagementPanel;
 import ma.dentalSoft.ui.palette.Theme;
 import ma.dentalSoft.ui.palette.charts.BarChartPanel;
 import ma.dentalSoft.ui.palette.charts.DonutChartPanel;
@@ -189,6 +192,10 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     private void showPage(String pageId) {
 
         this.currentPage = pageId;
+        if ("DASHBOARD".equals(pageId) && principal.role() == Role.ADMIN) {
+            contentPanel.add(buildAdminDashboardPanel(), "DASHBOARD");
+            contentPanel.revalidate();
+        }
         cardLayout.show(contentPanel, pageId);
     }
 
@@ -198,9 +205,19 @@ public class DentalSoftWorkspaceFrame extends JFrame {
 
         List<AppSidebar.NavItem> items = new ArrayList<>();
         items.add(new AppSidebar.NavItem("DASHBOARD", "Tableau de bord", Theme.Symbol.HOME));
+
+        if (role == Role.ADMIN) {
+            items.add(new AppSidebar.NavItem(
+                    "USERS",
+                    "Utilisateurs",
+                    Theme.Symbol.USERS
+            ));
+            return items;
+        }
+
         items.add(new AppSidebar.NavItem("PATIENTS", "Patients", Theme.Symbol.PATIENT));
         items.add(new AppSidebar.NavItem("ACTES", "Actes dentaires", Theme.Symbol.CONSULTATION));
-        if (role == Role.ADMIN || role == Role.MEDECIN) {
+        if (role == Role.MEDECIN) {
             items.add(new AppSidebar.NavItem("CONSULTATIONS", "Consultations", Theme.Symbol.CONSULTATION));
         }
         items.add(new AppSidebar.NavItem("FACTURES", "Facturation", Theme.Symbol.FINANCE));
@@ -208,20 +225,12 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         items.add(new AppSidebar.NavItem("ORDONNANCES", "Ordonnances", Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("PRESCRIPTIONS","Prescriptions",Theme.Symbol.PRESCRIPTION));
         items.add(new AppSidebar.NavItem("CERTIFICATS","Certificats",Theme.Symbol.PRESCRIPTION));
-        if (role == Role.ADMIN || role == Role.SECRETAIRE) {
+        if (role == Role.SECRETAIRE) {
             items.add(new AppSidebar.NavItem("STOCK", "Stock", Theme.Symbol.FINANCE));
         }
         if (role == Role.MEDECIN) {
             items.add(new AppSidebar.NavItem("ODONTOGRAMME", "Odontogramme", Theme.Symbol.CONSULTATION));
             items.add(new AppSidebar.NavItem("DOCUMENTS", "Documents & Radios", Theme.Symbol.PATIENT));
-        }
-        if (role == Role.ADMIN) {
-
-            items.add(new AppSidebar.NavItem(
-                    "USERS",
-                    "Utilisateurs",
-                    Theme.Symbol.USERS
-            ));
         }
 
         // Agenda accessible uniquement au médecin et à la secrétaire.
@@ -250,6 +259,12 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     // ==================== INITIALISATION DES PANNEAUX ====================
 
     private void registerModulePanels() {
+
+        if (principal.role() == Role.ADMIN) {
+            contentPanel.add(buildAdminDashboardPanel(), "DASHBOARD");
+            contentPanel.add(buildUsersPanel(), "USERS");
+            return;
+        }
 
         contentPanel.add(buildDashboardPanel(), "DASHBOARD");
         contentPanel.add(buildPatientsPanel(), "PATIENTS");
@@ -286,13 +301,147 @@ public class DentalSoftWorkspaceFrame extends JFrame {
         contentPanel.add(buildOrdonnancesPanel(), "ORDONNANCES");
         contentPanel.add(buildPrescriptionsPanel(), "PRESCRIPTIONS");
         contentPanel.add(buildCertificatsPanel(), "CERTIFICATS");
-        if (principal.role() == Role.ADMIN || principal.role() == Role.SECRETAIRE) {
+        if (principal.role() == Role.SECRETAIRE) {
             contentPanel.add(Personne3Modules.stock(principal.id()), "STOCK");
         }
         if (principal.role() == Role.MEDECIN) {
             contentPanel.add(Personne3Modules.odontogramme(), "ODONTOGRAMME");
             contentPanel.add(Personne3Modules.documents(), "DOCUMENTS");
         }
+    }
+
+    // ==================== DASHBOARD ADMIN (UTILISATEURS) ====================
+
+    private JPanel buildAdminDashboardPanel() {
+        var panel = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
+        panel.setOpaque(false);
+
+        var banner = new RoundedPanel(
+                new BorderLayout(16, 0),
+                16,
+                Theme.surface(),
+                Theme.border()
+        );
+        banner.setBorder(new EmptyBorder(18, 22, 18, 22));
+
+        var leftText = new JPanel(new GridLayout(2, 1, 0, 4));
+        leftText.setOpaque(false);
+
+        var greeting = new JLabel("Bonjour, " + principal.nom());
+        greeting.setFont(Theme.font(Font.BOLD, 24));
+        greeting.setForeground(Theme.text());
+
+        String today = LocalDate.now().format(
+                DateTimeFormatter.ofPattern("EEEE dd MMMM yyyy", Locale.FRENCH)
+        );
+        var sub = new JLabel("Espace Administrateur — Gestion des Utilisateurs  •  " + capitalize(today));
+        sub.setFont(Theme.font(Font.PLAIN, 13));
+        sub.setForeground(Theme.textMuted());
+
+        leftText.add(greeting);
+        leftText.add(sub);
+
+        var manageBtn = Theme.actionButton("Gérer les utilisateurs", Theme.Symbol.USERS, true);
+        manageBtn.addActionListener(e -> {
+            sidebar.select("USERS");
+            showPage("USERS");
+        });
+
+        var refreshBtn = Theme.actionButton("Actualiser", Theme.Symbol.REFRESH, false);
+        refreshBtn.addActionListener(e -> rebuildWorkspace());
+
+        var rightWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
+        rightWrap.setOpaque(false);
+        rightWrap.add(manageBtn);
+        rightWrap.add(refreshBtn);
+
+        banner.add(leftText, BorderLayout.CENTER);
+        banner.add(rightWrap, BorderLayout.EAST);
+
+        UserStatsDTO stats = loadUserStats();
+
+        var kpis = new JPanel(new GridLayout(1, 4, Theme.SPACE_SM, Theme.SPACE_SM));
+        kpis.setOpaque(false);
+
+        kpis.add(metricCard(
+                "Utilisateurs",
+                String.valueOf(stats.total()),
+                "Comptes enregistrés",
+                Theme.Symbol.USERS,
+                Theme.primary()
+        ));
+        kpis.add(metricCard(
+                "Administrateurs",
+                String.valueOf(stats.admins()),
+                "Gestion des accès",
+                Theme.Symbol.INSURANCE,
+                Theme.accent()
+        ));
+        kpis.add(metricCard(
+                "Médecins",
+                String.valueOf(stats.medecins()),
+                "Praticiens du cabinet",
+                Theme.Symbol.CONSULTATION,
+                Theme.SUCCESS
+        ));
+        kpis.add(metricCard(
+                "Secrétaires",
+                String.valueOf(stats.secretaires()),
+                "Accueil & planning",
+                Theme.Symbol.PROFILE,
+                Theme.WARNING
+        ));
+
+        List<BarChartPanel.Entry> roleBars = List.of(
+                new BarChartPanel.Entry("Administrateurs", stats.admins()),
+                new BarChartPanel.Entry("Médecins", stats.medecins()),
+                new BarChartPanel.Entry("Secrétaires", stats.secretaires())
+        );
+
+        var barChart = new BarChartPanel(
+                "Répartition des comptes par rôle",
+                "",
+                roleBars
+        );
+
+        List<DonutChartPanel.Slice> slices = List.of(
+                new DonutChartPanel.Slice("Administrateurs", stats.admins(), Theme.accent()),
+                new DonutChartPanel.Slice("Médecins", stats.medecins(), Theme.SUCCESS),
+                new DonutChartPanel.Slice("Secrétaires", stats.secretaires(), Theme.WARNING)
+        );
+
+        var donutChart = new DonutChartPanel(
+                "Structure des accès du cabinet",
+                "Comptes",
+                slices
+        );
+
+        var chartsRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_MD, Theme.SPACE_MD));
+        chartsRow.setOpaque(false);
+        chartsRow.add(barChart);
+        chartsRow.add(donutChart);
+
+        var body = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
+        body.setOpaque(false);
+        body.add(kpis, BorderLayout.NORTH);
+        body.add(chartsRow, BorderLayout.CENTER);
+
+        panel.add(banner, BorderLayout.NORTH);
+        panel.add(body, BorderLayout.CENTER);
+
+        return panel;
+    }
+
+    private UserStatsDTO loadUserStats() {
+        try {
+            var controller = ApplicationContext.getInstance().getBean(UserController.class);
+            if (controller != null) {
+                return controller.getStatistiques();
+            }
+        } catch (Exception ignored) {
+            // Fallback to zeroed stats if DB is unavailable
+        }
+        return new UserStatsDTO(0, 0, 0, 0);
     }
 
     // ==================== DASHBOARD ====================
@@ -867,6 +1016,22 @@ public class DentalSoftWorkspaceFrame extends JFrame {
     // ==================== UTILISATEURS ====================
 
     private JPanel buildUsersPanel() {
+
+        var controller = ApplicationContext.getInstance()
+                .getBean(UserController.class);
+
+        if (controller != null) {
+            return new UserManagementPanel(
+                    controller,
+                    principal,
+                    () -> {
+                        if (principal.role() == Role.ADMIN) {
+                            contentPanel.add(buildAdminDashboardPanel(), "DASHBOARD");
+                            contentPanel.revalidate();
+                        }
+                    }
+            );
+        }
 
         String[] columns = {
                 "ID",

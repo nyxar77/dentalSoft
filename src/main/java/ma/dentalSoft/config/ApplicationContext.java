@@ -93,13 +93,19 @@ public class ApplicationContext {
                     .getDeclaredConstructor(PatientService.class)
                     .newInstance(service);
 
+            // ---- Encodeur de mots de passe (partagé Authentification & Utilisateurs) ----
+            PasswordEncoder passwordEncoder = (PasswordEncoder) Class.forName(
+                            requiredProperty(props, "service.passwordEncoder"))
+                    .getDeclaredConstructor()
+                    .newInstance();
+
             // ---- Module Utilisateurs (Personne 1) ----
             UserRepo userRepo = (UserRepo) Class.forName(requiredProperty(props, "dao.userDao"))
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
             UserService userService = (UserService) Class.forName(requiredProperty(props, "service.userService"))
-                    .getDeclaredConstructor(UserRepo.class)
-                    .newInstance(userRepo);
+                    .getDeclaredConstructor(UserRepo.class, PasswordEncoder.class)
+                    .newInstance(userRepo, passwordEncoder);
             UserController userController = (UserController) Class.forName(
                             requiredProperty(props, "controller.userController"))
                     .getDeclaredConstructor(UserService.class)
@@ -210,10 +216,6 @@ public class ApplicationContext {
             // ---- Module Authentification & Sécurité ----
             LoginFormValidator loginFormValidator = (LoginFormValidator) Class.forName(
                             requiredProperty(props, "service.loginFormValidator"))
-                    .getDeclaredConstructor()
-                    .newInstance();
-            PasswordEncoder passwordEncoder = (PasswordEncoder) Class.forName(
-                            requiredProperty(props, "service.passwordEncoder"))
                     .getDeclaredConstructor()
                     .newInstance();
             AuthService authService = (AuthService) Class.forName(requiredProperty(props, "service.authService"))

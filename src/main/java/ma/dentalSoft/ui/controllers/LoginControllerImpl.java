@@ -1,11 +1,14 @@
 package ma.dentalSoft.ui.controllers;
 
 import java.util.Objects;
+import ma.dentalSoft.domain.Role;
 import ma.dentalSoft.dto.security.AuthRequest;
 import ma.dentalSoft.dto.security.AuthResult;
 import ma.dentalSoft.dto.security.UserPrincipal;
 import ma.dentalSoft.service.security.api.AuthService;
 import ma.dentalSoft.shared.consoleLog.ConsoleLogger;
+import ma.dentalSoft.ui.InterfaceAdmin;
+import ma.dentalSoft.ui.InterfaceMedecin;
 import ma.dentalSoft.ui.palette.alert.Alert;
 import ma.dentalSoft.ui.views.DentalSoftWorkspaceFrame;
 import ma.dentalSoft.ui.views.LoginUI;
@@ -66,10 +69,15 @@ public class LoginControllerImpl implements LoginController {
     @Override
     public void onLoginSuccess(UserPrincipal principal) {
         ConsoleLogger.log("CONNEXION RÉUSSIE : " + principal.nom() + " [" + principal.role() + "]");
-        var workspace = new DentalSoftWorkspaceFrame(principal, () -> {
+        Runnable onLogout = () -> {
             authService.logout();
             showLoginView();
-        });
+        };
+        DentalSoftWorkspaceFrame workspace = switch (principal.role()) {
+            case ADMIN -> new InterfaceAdmin(principal, onLogout);
+            case MEDECIN -> new InterfaceMedecin(principal, onLogout);
+            case SECRETAIRE -> new DentalSoftWorkspaceFrame(principal, onLogout);
+        };
         workspace.setVisible(true);
     }
 }
