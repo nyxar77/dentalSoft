@@ -93,8 +93,16 @@ public class ActeCatalogPanel extends JPanel {
     private void configureTable() {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowSorter(sorter);
-        table.setRowHeight(28);
+        table.setRowHeight(34);
         table.setFillsViewportHeight(true);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
+        table.getColumnModel().getColumn(0).setPreferredWidth(55);
+        table.getColumnModel().getColumn(0).setMaxWidth(75);
+        table.getColumnModel().getColumn(1).setPreferredWidth(130);
+        table.getColumnModel().getColumn(2).setPreferredWidth(260);
+        table.getColumnModel().getColumn(3).setPreferredWidth(120);
+        table.getColumnModel().getColumn(4).setPreferredWidth(70);
         PanelSupport.installMoneyRenderer(table);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
