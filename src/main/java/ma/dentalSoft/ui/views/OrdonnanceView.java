@@ -26,7 +26,7 @@ public class OrdonnanceView extends JPanel {
     public OrdonnanceView() {
 
         setLayout(new BorderLayout(0, 20));
-        setBackground(Personne6Theme.BACKGROUND);
+        setBackground(Personne6Theme.background());
         setBorder(new EmptyBorder(25, 28, 25, 28));
 
         // En-tête
@@ -36,7 +36,7 @@ public class OrdonnanceView extends JPanel {
         JLabel sousTitre = new JLabel(
                 "Création et gestion des ordonnances médicales."
         );
-        sousTitre.setForeground(Personne6Theme.MUTED);
+        sousTitre.setForeground(Personne6Theme.muted());
 
         JPanel header = new JPanel(new GridLayout(2, 1, 0, 6));
         header.setOpaque(false);
@@ -64,18 +64,18 @@ public class OrdonnanceView extends JPanel {
         btnExporterPdf = new JButton("Exporter PDF");
 
         Personne6Theme.styleButton(
-                btnAjouter, Personne6Theme.TURQUOISE);
+                btnAjouter, Personne6Theme.accent());
 
         Personne6Theme.styleButton(
-                btnModifier, Personne6Theme.CYAN);
+                btnModifier, Personne6Theme.primary());
 
         Personne6Theme.styleButton(
                 btnSupprimer, new Color(190, 65, 75));
 
         Personne6Theme.styleButton(
-                btnVider, Personne6Theme.PANEL_LIGHT);
+                btnVider, Personne6Theme.panelLight());
 
-        btnVider.setForeground(Personne6Theme.TEXT);
+        btnVider.setForeground(Personne6Theme.text());
 
         Personne6Theme.styleButton(
                 btnExporterPdf, new Color(43, 108, 176)
@@ -116,13 +116,13 @@ public class OrdonnanceView extends JPanel {
 
         JScrollPane scrollTable = new JScrollPane(table);
         scrollTable.setBorder(Personne6Theme.cardBorder());
-        scrollTable.getViewport().setBackground(Personne6Theme.PANEL);
+        scrollTable.getViewport().setBackground(Personne6Theme.panel());
 
         JPanel sectionTable = new JPanel(new BorderLayout(0, 12));
         sectionTable.setOpaque(false);
 
         JLabel titreTable = new JLabel("Liste des ordonnances");
-        titreTable.setForeground(Personne6Theme.TEXT);
+        titreTable.setForeground(Personne6Theme.text());
         titreTable.setFont(new Font("Segoe UI", Font.BOLD, 16));
 
         sectionTable.add(titreTable, BorderLayout.NORTH);
