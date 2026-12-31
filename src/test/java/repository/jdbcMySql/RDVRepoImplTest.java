@@ -50,11 +50,28 @@ class RDVRepoImplTest {
 
         repository = new RDVRepoImpl(connection);
 
+        long idPatient;
         try (PreparedStatement statement = connection.prepareStatement(
-                     "SELECT id_dm FROM dossier_medical ORDER BY id_dm LIMIT 1");
-             ResultSet resultSet = statement.executeQuery()) {
-            assertTrue(resultSet.next(), "Aucun dossier medical disponible");
-            idDossier = resultSet.getLong(1);
+                "INSERT INTO patients (nom_p, prenom_p, age) VALUES ('Test', 'RDV', 30)",
+                PreparedStatement.RETURN_GENERATED_KEYS)) {
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                assertTrue(keys.next());
+                idPatient = keys.getLong(1);
+            }
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO dossier_medical (date_creation, id_patient, id_medecin_traitant) VALUES (?, ?, ?)",
+                PreparedStatement.RETURN_GENERATED_KEYS)) {
+            statement.setDate(1, Date.valueOf(date1));
+            statement.setLong(2, idPatient);
+            statement.setLong(3, idMedecin);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                assertTrue(keys.next());
+                idDossier = keys.getLong(1);
+            }
         }
 
         rdvMedecinAvant = repository.findByMedecin(idMedecin).size();
