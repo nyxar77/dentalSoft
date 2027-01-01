@@ -31,7 +31,7 @@ class RDVRepoImplTest {
 
     private final Long idMedecin = 2L;
     private final Long idSecretaire = 3L;
-    private Long idDossier;
+    private Long idDossier; private int rdvMedecinAvant; private int rdvAnnulesAvant;
 
     private final LocalDate date1 = LocalDate.of(2030, 1, 10);
     private final LocalDate date2 = LocalDate.of(2030, 1, 11);
@@ -50,33 +50,32 @@ class RDVRepoImplTest {
 
         repository = new RDVRepoImpl(connection);
 
-        // Chercher un patient sans dossier médical
-        Long idPatient = trouverPatientDisponible();
+        long idPatient;
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO patients (nom_p, prenom_p, age) VALUES ('Test', 'RDV', 30)",
+                PreparedStatement.RETURN_GENERATED_KEYS)) {
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                assertTrue(keys.next());
+                idPatient = keys.getLong(1);
+            }
+        }
 
-        assertNotNull(idPatient,
-                "Aucun patient disponible sans dossier médical");
-
-        // Créer un dossier médical temporaire
-        String sqlDossier =
-                "INSERT INTO dossier_medical "
-                        + "(date_creation, id_patient, id_medecin_traitant) "
-                        + "VALUES (?, ?, ?)";
-
-        try (PreparedStatement statement =
-                     connection.prepareStatement(sqlDossier,
-                             PreparedStatement.RETURN_GENERATED_KEYS)) {
-
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO dossier_medical (date_creation, id_patient, id_medecin_traitant) VALUES (?, ?, ?)",
+                PreparedStatement.RETURN_GENERATED_KEYS)) {
             statement.setDate(1, Date.valueOf(date1));
             statement.setLong(2, idPatient);
             statement.setLong(3, idMedecin);
-
             statement.executeUpdate();
-
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 assertTrue(keys.next());
                 idDossier = keys.getLong(1);
             }
         }
+
+        rdvMedecinAvant = repository.findByMedecin(idMedecin).size();
+        rdvAnnulesAvant = repository.findByStatut(StatutRDV.ANNULE).size();
 
         // Trois rendez-vous temporaires
         insererRdv(date1, LocalTime.of(9, 0),
@@ -218,7 +217,7 @@ class RDVRepoImplTest {
         List<RDV> result =
                 repository.findByMedecin(idMedecin);
 
-        assertEquals(3, result.size());
+        assertEquals(rdvMedecinAvant + 3, result.size());
 
         assertTrue(result.stream()
                 .allMatch(rdv ->
@@ -231,7 +230,7 @@ class RDVRepoImplTest {
         List<RDV> result =
                 repository.findByStatut(StatutRDV.ANNULE);
 
-        assertEquals(1, result.size());
+        assertEquals(rdvAnnulesAvant + 1, result.size());
 
         assertEquals(
                 StatutRDV.ANNULE,

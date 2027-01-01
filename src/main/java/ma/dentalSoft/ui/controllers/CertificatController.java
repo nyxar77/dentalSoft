@@ -3,9 +3,12 @@ package ma.dentalSoft.ui.controllers;
 
 import ma.dentalSoft.domain.Certificat;
 import ma.dentalSoft.service.api.CertificatService;
+import ma.dentalSoft.service.export.CertificatPdfExporter;
 import ma.dentalSoft.ui.views.CertificatView;
 
 import javax.swing.*;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -33,6 +36,7 @@ public class CertificatController {
         view.getBtnModifier().addActionListener(e -> modifierCertificat());
         view.getBtnSupprimer().addActionListener(e -> supprimerCertificat());
         view.getBtnVider().addActionListener(e -> viderFormulaire());
+        view.getBtnExporterPdf().addActionListener(e -> exporterCertificatPdf());
 
         view.getTableCertificats().getSelectionModel()
                 .addListSelectionListener(e -> {
@@ -86,9 +90,13 @@ public class CertificatController {
                     .build();
 
         } catch (NumberFormatException e) {
-            view.afficherErreur("La durée et l'ID consultation doivent être numériques.");
+            view.afficherErreur(
+                    "La durée et l'ID consultation doivent être numériques."
+            );
         } catch (Exception e) {
-            view.afficherErreur("Date invalide. Format attendu : AAAA-MM-JJ.");
+            view.afficherErreur(
+                    "Date invalide. Format attendu : AAAA-MM-JJ."
+            );
         }
 
         return null;
@@ -106,7 +114,9 @@ public class CertificatController {
             chargerCertificats();
 
         } catch (Exception e) {
-            view.afficherErreur("Erreur lors de l'ajout : " + e.getMessage());
+            view.afficherErreur(
+                    "Erreur lors de l'ajout : " + e.getMessage()
+            );
         }
     }
 
@@ -131,7 +141,9 @@ public class CertificatController {
             }
 
         } catch (Exception e) {
-            view.afficherErreur("Erreur lors de la modification : " + e.getMessage());
+            view.afficherErreur(
+                    "Erreur lors de la modification : " + e.getMessage()
+            );
         }
     }
 
@@ -155,12 +167,72 @@ public class CertificatController {
                     viderFormulaire();
                     chargerCertificats();
                 } else {
-                    view.afficherErreur("Impossible de supprimer le certificat.");
+                    view.afficherErreur(
+                            "Impossible de supprimer le certificat."
+                    );
                 }
             }
 
         } catch (Exception e) {
-            view.afficherErreur("Erreur lors de la suppression : " + e.getMessage());
+            view.afficherErreur(
+                    "Erreur lors de la suppression : " + e.getMessage()
+            );
+        }
+    }
+
+    private void exporterCertificatPdf() {
+
+        try {
+            if (selectedId == null) {
+                view.afficherErreur(
+                        "Veuillez sélectionner un certificat à exporter."
+                );
+                return;
+            }
+
+            Certificat certificat = service.findById(selectedId);
+
+            if (certificat == null) {
+                view.afficherErreur(
+                        "Le certificat sélectionné est introuvable."
+                );
+                return;
+            }
+
+            JFileChooser fileChooser = new JFileChooser();
+            fileChooser.setDialogTitle("Enregistrer le certificat PDF");
+            fileChooser.setSelectedFile(
+                    new File("Certificat_" + selectedId + ".pdf")
+            );
+
+            int resultat = fileChooser.showSaveDialog(view);
+
+            if (resultat != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+
+            File fichier = fileChooser.getSelectedFile();
+
+            String chemin = fichier.getAbsolutePath();
+
+            if (!chemin.toLowerCase().endsWith(".pdf")) {
+                fichier = new File(chemin + ".pdf");
+            }
+
+            CertificatPdfExporter.export(
+                    certificat,
+                    fichier.toPath()
+            );
+
+            view.afficherMessage(
+                    "Certificat PDF exporté avec succès !\n"
+                            + fichier.getAbsolutePath()
+            );
+
+        } catch (Exception e) {
+            view.afficherErreur(
+                    "Erreur lors de l'exportation PDF : " + e.getMessage()
+            );
         }
     }
 
